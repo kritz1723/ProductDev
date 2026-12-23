@@ -1,0 +1,15 @@
+{
+  "name": "medqms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end ISO 13485:2016 quality and operations system for medical device companies",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "demo": "node --disable-warning=ExperimentalWarning server/demo.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "backup": "node --disable-warning=ExperimentalWarning server/backup.js",
+    "docs": "node --disable-warning=ExperimentalWarning server/gen-docs.js"
+  }
+}
