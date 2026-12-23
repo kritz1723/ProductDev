@@ -10,6 +10,7 @@ export const MODULES = [
   rnd, clinical, purchase, stores, production, qc, maintenance,
   service, application, it, ehs,
 ];
+const GROUPS = { management: 'Quality system', qa: 'Quality system', regulatory: 'Quality system', hr: 'Quality system', marketing: 'Market and money', commercial: 'Market and money', tendering: 'Market and money', accounts: 'Market and money', rnd: 'Product', clinical: 'Product', purchase: 'Product', stores: 'Product', production: 'Product', qc: 'Product', maintenance: 'Product', service: 'After sale and support', application: 'After sale and support', it: 'After sale and support', ehs: 'After sale and support' };
 export const MARKETS = ['India', 'European Union', 'United Kingdom', 'United States', 'Canada', 'Australia', 'Japan', 'Brazil', 'China', 'Saudi Arabia', 'UAE', 'Other'];
 const LISTS = {
   '@departments': MODULES.map((m) => ({ value: m.key, label: m.name })),
@@ -37,6 +38,6 @@ for (const t of Object.values(TYPES)) for (const f of Object.values(t.fields)) f
   if (g.type === 'ref') for (const x of [].concat(g.target)) if (x !== '*' && !TYPES[x]) throw new Error(`Bad target ${x} in ${t.id}.${f.key}`);
 
 export const meta = () => MODULES.map((m) => ({
-  key: m.key, name: m.name, icon: m.icon, purpose: m.purpose,
+  key: m.key, name: m.name, group: GROUPS[m.key], purpose: m.purpose,
   types: Object.values(m.types).map(({ fields, ...t }) => t),
 }));

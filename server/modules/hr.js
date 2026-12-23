@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'hr', name: 'Human Resources', icon: 'H', purpose: 'Competence, training, awareness and personnel requirements.',
+  key: 'hr', name: 'Human Resources', purpose: 'Competence, training, awareness and personnel requirements.',
   types: {
     job: {
       name: 'Job description', prefix: 'JD', clauses: ['5.5.1', '6.2'], desc: 'Role requirements and the training each role needs.',

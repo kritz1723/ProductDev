@@ -1,6 +1,8 @@
 // Small vocabulary used by the department modules to describe their functions.
 const mk = (type) => (key, label, o = {}) => ({ key, label, type, ...o });
 export const text = mk('text'), area = mk('area'), num = mk('number'), date = mk('date'), check = mk('check'), user = mk('user');
+/** Page content: headings, text, spreadsheet tables with formulas, page breaks. */
+export const blocks = mk('blocks');
 export const select = (key, label, options, o = {}) => ({ key, label, type: 'select', options, ...o });
 export const multi = (key, label, options, o = {}) => ({ key, label, type: 'multi', options, ...o });
 /** target: type id, array of type ids, or '*'. states: allowed target states. many: several records. */

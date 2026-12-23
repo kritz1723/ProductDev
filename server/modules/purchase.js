@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
-  key: 'purchase', name: 'Purchase', icon: 'P', purpose: 'Supplier control and purchasing in proportion to risk.',
+  key: 'purchase', name: 'Purchase', purpose: 'Supplier control and purchasing in proportion to risk.',
   types: {
     supplier: {
       name: 'Supplier', prefix: 'SUP', clauses: ['7.4.1', '4.1.5'], desc: 'Evaluated and approved by QA. Orders are blocked for anyone else.', titleT: '{name}', expiry: 'next_eval', panel: 'supplier',

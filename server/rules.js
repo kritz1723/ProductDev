@@ -1,4 +1,5 @@
 // Cross-department rules. `guards` stop a step and say why; `effects` carry its consequences to other departments.
+import { toBlocks } from '../shared/sheet.js';
 import { addDays, addMonths, sum, round, empty } from './util.js';
 import { samplingPlan } from './sampling.js';
 import { mgmtInputs, analysisInputs, traceForward, RISK_HIGH } from './reports.js';
@@ -51,8 +52,8 @@ export function sampleFor(plan, qty) {
   if (plan.data.sampling === 'Fixed sample') return { sample: Math.min(plan.data.fixed, whole), accept: 0 };
   return samplingPlan(whole, plan.data.aql);
 }
-const raiseNc = (c, d) => c.create('nc', { severity: 'Major', category: 'Other', containment: 'Lot identified and blocked by the system.', due: addDays(c.today, 30), ...d }, { status: 'evaluation', note: 'Raised by the system' });
-const raiseComplaint = (c, d) => c.create('complaint', { received: c.today, harm: 'Unknown', due: addDays(c.today, 30), ...d }, { note: 'Raised by the system from a field report' });
+const raiseNc = (c, d) => c.create('nc', { severity: 'Major', category: 'Other', containment: 'Lot identified and blocked by the system.', due: addDays(c.today, c.settings.ncDays), ...d }, { status: 'evaluation', note: 'Raised by the system' });
+const raiseComplaint = (c, d) => c.create('complaint', { received: c.today, harm: 'Unknown', due: addDays(c.today, c.settings.complaintDays), ...d }, { note: 'Raised by the system from a field report' });
 const assignTraining = (c, emp, d) => {
   const dup = c.pointing(emp, 'training', 'employee').some((t) => ['assigned', 'delivered'].includes(t.status) && ((d.course && t.data.course === d.course) || (d.document && t.data.document === d.document)));
   if (!dup) c.create('training', { employee: emp, due: addDays(c.today, 30), ...d });
@@ -277,7 +278,7 @@ export const guards = {
   'capa.implemented': (c, r, fail) => { r.data.actions.forEach((a) => { if (!a.done || !a.evidence) fail(`Action "${a.action}" needs a done date and evidence`); }); },
   'capa.close': (c, r, fail) => { if (!yes(r.data.effective)) fail('Not effective: send it back to investigation'); if (c.today < r.data.check_on) fail(`The effectiveness check is planned for ${r.data.check_on}`); },
   'audit.start': (c, r, fail) => {
-    if (r.data.kind === 'Internal') { if (!r.data.department) fail('Choose the audited department'); else { const u = c.db.get('SELECT roles FROM users WHERE id=?', r.data.lead); if (JSON.parse(u.roles)[r.data.department]) fail('The lead auditor belongs to the audited department'); } }
+    if (r.data.kind === 'Internal') { if (!r.data.department) fail('Choose the audited department'); else { if (c.deptsOf(r.data.lead)[r.data.department]) fail('The lead auditor belongs to the audited department'); } }
     if (r.data.kind === 'Supplier' && !r.data.supplier) fail('Choose the supplier');
   },
   'audit.report': (c, r, fail) => { if (c.user.id !== r.data.lead) fail('The lead auditor signs the report'); },
@@ -302,6 +303,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
+  'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
     for (const k of c.current(r.data.job)?.data.courses ?? []) if (!competent(c, r.id, k, c.today)) assignTraining(c, r.id, { course: k });
@@ -355,14 +357,14 @@ export const effects = {
   },
   'maintenance_order.complete': (c, r) => { const e = c.get(r.data.equipment); if (r.data.kind === 'Preventive' && e.data.pm_months) c.patch(e.id, { pm_due: addMonths(r.data.done, e.data.pm_months) }, r.number); if (yes(r.data.requalify) && e.status === 'active') c.setStatus(e.id, 'out', `${r.number}: requalification needed`); },
   'nc.raise': (c, r) => { if (r.data.lot) settleLot(c, r.data.lot, `${r.number} raised`); },
-  'nc.dispose': (c, r) => { if (yes(r.data.capa_needed) && !r.data.capa) { const k = c.create('capa', { title: r.title, kind: 'Corrective', sources: [r.id], statement: r.data.description, risk: { Critical: 'High', Major: 'Medium', Minor: 'Low' }[r.data.severity], owner: c.user.id, due: addDays(c.today, 60) }); c.patch(r.id, { capa: k.id }); } },
+  'nc.dispose': (c, r) => { if (yes(r.data.capa_needed) && !r.data.capa) { const k = c.create('capa', { title: r.title, kind: 'Corrective', sources: [r.id], statement: r.data.description, risk: { Critical: 'High', Major: 'Medium', Minor: 'Low' }[r.data.severity], owner: c.user.id, due: addDays(c.today, c.settings.capaDays) }); c.patch(r.id, { capa: k.id }); } },
   'nc.close': (c, r) => {
     const { lot, disposition, qty } = r.data; if (!lot) return;
     if (['Scrap', 'Return to supplier'].includes(disposition)) { const q = Math.min(qty ?? Infinity, c.get(lot).data.qty ?? 0); if (q > 0) c.move(lot, -q, disposition === 'Scrap' ? 'scrap' : 'return to supplier', r.id); if (!c.get(lot).data.qty) { c.setStatus(lot, 'rejected', `${r.number}: ${disposition}`); return; } }
     settleLot(c, lot, `${r.number} closed: ${disposition}`);
   },
   'audit.report': (c, r) => {
-    const boss = c.db.all('SELECT id, roles FROM users WHERE active=1').find((u) => JSON.parse(u.roles)[r.data.kind === 'Supplier' ? 'purchase' : r.data.department] === 'manager')?.id ?? r.data.lead;
+    const boss = c.managersOf(r.data.kind === 'Supplier' ? 'purchase' : r.data.department)[0]?.id ?? r.data.lead;
     for (const f of r.data.findings ?? []) if (['Major', 'Minor'].includes(f.grade)) c.create('capa', { title: `${f.clause}: ${f.finding}`.slice(0, 480), kind: 'Corrective', sources: [r.id], statement: `Audit finding (${f.grade}) against ${f.clause}: ${f.finding}`, risk: f.grade === 'Major' ? 'High' : 'Medium', owner: boss, due: addDays(c.today, f.grade === 'Major' ? 30 : 60) });
   },
   'complaint.assess': (c, r) => { if (yes(r.data.reportable) && !c.pointing(r.id, 'vigilance', 'complaint').length) c.create('vigilance', { title: r.title, complaint: r.id, aware: r.data.received, description: r.data.description, market: r.data.customer && c.get(r.data.customer).data.market, severity: { Death: 'Death', 'Serious injury': 'Serious deterioration' }[r.data.harm] }); },
@@ -379,7 +381,16 @@ export const effects = {
 };
 
 /* ---------- one-click tools ---------- */
+const DOC_TEMPLATES = {
+  'Quality manual': '# 1 Scope of the QMS\nState the products, sites and activities covered.\n# 2 Exclusions and non-applicable clauses\nList each one with its justification.\n# 3 Organisation and responsibilities\n# 4 Process map\nDescribe how the processes interact.\n# 5 Structure of the documentation\n# 6 Documented procedures\n- Reference each procedure by its code\n',
+  'Procedure (SOP)': '# 1 Purpose\n# 2 Scope\n# 3 Definitions\n# 4 Responsibilities\n- Role: what they do\n# 5 Procedure\n1. First step, who does it and what is recorded\n2. Next step\n# 6 Risks and controls\n# 7 Records\n- Record, where it is kept, retention period\n# 8 References\n',
+  'Work instruction': '# 1 Purpose\n# 2 Safety and cleanliness\n# 3 Tools, equipment and materials\n- Item and identification\n# 4 Steps\n1. Do this. Limit:\n2. Check this. Limit:\n# 5 Acceptance criteria\n# 6 If something is wrong\nStop, segregate the parts and raise a nonconformity.\n# 7 Records\n',
+  'Form / template': '# Form title\n- Field and how to fill it\n# Completed by\n# Reviewed by\n',
+  Specification: '# 1 Product and revision\n# 2 Requirements\n- Characteristic, nominal, tolerance, method\n# 3 Packaging, labelling and storage\n# 4 Acceptance\n',
+  'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
+};
 export const tools = {
+  'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),
   'data_analysis.analyse': (c) => analysisInputs(c),
   'supplier_eval.score': (c, r) => {

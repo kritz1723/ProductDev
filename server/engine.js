@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { openDb } from './db.js';
 import { makeAuth } from './auth.js';
+import { makeRbac } from './rbac.js';
+import { makeSettings } from './settings.js';
+import { checkBlocks } from '../shared/sheet.js';
 import { TYPES } from './modules/index.js';
 import { HttpError, today, round, empty } from './util.js';
 import { guards, effects, derive, tools } from './rules.js';
@@ -25,7 +28,7 @@ export function createEngine(path) {
     }
     return { ok: true, entries: n, head: prev };
   }
-  const auth = makeAuth(db, audit);
+  const rbac = makeRbac(db, audit), settings = makeSettings(db, audit), auth = makeAuth(db, audit, rbac);
 
   /* ---------- reading ---------- */
   const hydrate = (r) => r && { ...r, data: JSON.parse(r.data) };
@@ -39,18 +42,23 @@ export function createEngine(path) {
 
   /* ---------- permission ---------- */
   const has = (u, dept, lvl) => level[u.roles[dept]] >= level[lvl];
-  const canRead = (u, type) => !TYPES[type].restricted || has(u, TYPES[type].dept, 'member');
-  const isStaff = (u, t) => has(u, t.dept, 'member') || (t.also || []).some((d) => (d === '*' ? Object.values(u.roles).includes('manager') : has(u, d, 'member')));
+  /** a: V view, C create, E edit, A approve, X export, P print */
+  const can = (u, type, a) => !!u.can[type]?.includes(a);
+  const canRead = (u, type) => can(u, type, 'V');
+  const isStaff = (u, t) => can(u, t.id, 'E') || (t.also || []).some((d) => (d === '*' ? Object.values(u.roles).includes('manager') : has(u, d, 'member')));
   const isAssigned = (u, rec) => ['owner', 'lead'].some((f) => TYPES[rec.type].fields[f]?.type === 'user' && rec.data[f] === u.id)
     || (rec.type === 'training' && get(rec.data.employee)?.data.user === u.id);
-  const canCreate = (u, type) => { const t = TYPES[type]; return !t.system && canRead(u, type) && (isStaff(u, t) || (t.open && Object.keys(u.roles).length > 0)); };
+  /** People always see what they raised or own, even without rights to the register. */
+  const canReadRec = (u, rec) => canRead(u, rec.type) || (!TYPES[rec.type].restricted && (rec.created_by === u.id || isAssigned(u, rec)));
+  const canCreate = (u, type) => { const t = TYPES[type]; return !t.system && (can(u, type, 'C') || (canRead(u, type) && isStaff(u, t)) || (!!t.open && u.caps.includes('raise'))); };
   const canEdit = (u, rec) => {
     const t = TYPES[rec.type];
-    return !t.system && canRead(u, rec.type) && (isStaff(u, t) || isAssigned(u, rec) || (t.open && rec.created_by === u.id && rec.status === t.flow.initial));
+    return !t.system && canReadRec(u, rec) && (isStaff(u, t) || isAssigned(u, rec) || (t.open && rec.created_by === u.id && rec.status === t.flow.initial));
   };
-  const allowed = (u, rec, x) => canRead(u, rec.type) && x.by.some((rule) => {
+  const allowed = (u, rec, x) => canReadRec(u, rec) && x.by.some((rule) => {
     if (rule === 'member') return isStaff(u, TYPES[rec.type]) || isAssigned(u, rec) || (!x.strict && TYPES[rec.type].open && rec.created_by === u.id);
-    const [d, l] = rule.includes(':') ? rule.split(':') : [TYPES[rec.type].dept, rule];
+    if (rule === 'manager') return can(u, rec.type, 'A');
+    const [d, l] = rule.split(':');
     return d === '*' ? Object.values(u.roles).some((v) => level[v] >= level[l]) : has(u, d, l);
   });
   /** Someone who wrote this revision may not approve it. */
@@ -72,13 +80,14 @@ export function createEngine(path) {
         if ((f.type === 'select' && list.length > 1) || list.some((x) => !opts.includes(x))) return bad('is not one of the choices');
         return f.type === 'multi' ? [...new Set(list)] : v;
       }
+      case 'blocks': { const c = checkBlocks(v); c.problems.forEach(bad); return c.blocks.length ? c.blocks : undefined; }
       case 'user': { const n = Number(v); if (n !== old && !db.get('SELECT 1 x FROM users WHERE id=? AND active=1', n)) return bad('unknown or inactive user'); return n; }
       case 'ref': {
         const ids = [...new Set([].concat(v).map(Number))]; if (!f.many && ids.length > 1) return bad('takes one record');
         const was = [].concat(old ?? []);
         for (const id of ids) {
           const r = Number.isInteger(id) && get(id);
-          if (!r || (f.target !== '*' && ![].concat(f.target).includes(r.type)) || (user && !canRead(user, r.type))) return bad('record not found');
+          if (!r || (f.target !== '*' && ![].concat(f.target).includes(r.type)) || (user && !canReadRec(user, r) && !was.includes(id))) return bad('record not found');
           if (f.states && !was.includes(id) && !f.states.includes(r.status)) return bad(`${r.number} is ${TYPES[r.type].flow.states[r.status].label.toLowerCase()} and cannot be used here`);
         }
         return f.many ? ids : ids[0];
@@ -165,7 +174,7 @@ export function createEngine(path) {
   /** Helpers handed to cross-department rules. Changes made here are system consequences and audited as such. */
   const makeCtx = (user) => {
     const ctx = {
-      user, db, get, all, pointing, current, kindOf, has: (d, l) => has(user, d, l), today: today(),
+      user, db, settings: settings.get(), deptsOf: (id) => auth.levels(id), managersOf: (dept) => auth.managers(dept), get, all, pointing, current, kindOf, has: (d, l) => has(user, d, l), today: today(),
       create: (type, data, { status, note } = {}) => insert(ctx, TYPES[type], clean(TYPES[type], TYPES[type].flow.initial, data, {}, null), { action: 'created automatically', status: status ?? TYPES[type].flow.initial, note }),
       patch: (id, data, note) => { const r = get(id); return save(ctx, r, clean(TYPES[r.type], r.status, data, r.data, null), 'updated automatically', { note }); },
       setStatus(id, status, note) {
@@ -185,7 +194,7 @@ export function createEngine(path) {
     return ctx;
   };
 
-  const mustRead = (user, id) => { const r = get(id); if (!r || !canRead(user, r.type)) throw new HttpError(404, 'Record not found.'); return r; };
+  const mustRead = (user, id) => { const r = get(id); if (!r || !canReadRec(user, r)) throw new HttpError(404, 'Record not found.'); return r; };
   const typeOf = (id) => { if (!Object.hasOwn(TYPES, id)) throw new HttpError(404, 'Unknown record type.'); return TYPES[id]; };
   const checkVersion = (r, v) => { if (v !== undefined && Number(v) !== r.version) throw new HttpError(409, 'Someone else changed this record. Reload it and try again.'); };
 
@@ -246,28 +255,29 @@ export function createEngine(path) {
   }
 
   /* ---------- presentation ---------- */
-  const brief = (user, r) => (canRead(user, r.type) ? { id: r.id, type: r.type, number: r.number, rev: r.rev, title: r.title, status: r.status } : { id: r.id, type: r.type, number: r.number, rev: r.rev, title: 'Restricted', status: r.status });
+  const brief = (user, r) => (canReadRec(user, r) ? { id: r.id, type: r.type, number: r.number, rev: r.rev, title: r.title, status: r.status } : { id: r.id, type: r.type, number: r.number, rev: r.rev, title: 'Restricted', status: r.status });
   function lookups(user, recs) {
     const out = {};
     for (const { id: from } of recs) for (const { to_id } of db.all('SELECT DISTINCT to_id FROM refs WHERE from_id=?', from)) out[to_id] ??= brief(user, get(to_id));
     return out;
   }
   function list(user, { type, status, q, limit = 100, offset = 0, states }) {
-    typeOf(type); if (!canRead(user, type)) throw new HttpError(403, 'This register is restricted.');
-    const where = ['type=?'], args = [type];
+    typeOf(type); const own = !canRead(user, type); if (own && !canCreate(user, type)) throw new HttpError(403, 'This register is restricted.');
+    const where = ['type=?'], args = [type]; if (own) { where.push('created_by=?'); args.push(user.id); }
     const want = states ? String(states).split(',') : status ? [status] : [];
     if (want.length) { where.push(`status IN (${want.map(() => '?').join(',')})`); args.push(...want); }
     if (q) { where.push("(number LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\')"); const like = `%${String(q).replace(/[\\%_]/g, '\\$&')}%`; args.push(like, like); }
     const n = Math.min(Math.max(parseInt(limit) || 100, 1), 5000), o = Math.max(parseInt(offset) || 0, 0);
     const rows = db.raw.prepare(`SELECT * FROM records WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ? OFFSET ?`).all(...args, n, o).map(hydrate);
     const total = db.raw.prepare(`SELECT count(*) n FROM records WHERE ${where.join(' AND ')}`).get(...args).n;
-    const counts = Object.fromEntries(db.all('SELECT status, count(*) n FROM records WHERE type=? GROUP BY status', type).map((r) => [r.status, r.n]));
-    return { rows, total, counts, refs: lookups(user, rows), canCreate: canCreate(user, type) };
+    const counts = Object.fromEntries(db.all('SELECT status, count(*) n FROM records WHERE type=? AND (?=0 OR created_by=?) GROUP BY status', type, +own, user.id).map((r) => [r.status, r.n]));
+    return { rows, total, counts, refs: lookups(user, rows), canCreate: canCreate(user, type), own };
   }
   function view(user, id) {
     const r = mustRead(user, id), t = TYPES[r.type], st = t.flow.states[r.status];
-    const incoming = db.all('SELECT DISTINCT r.* FROM refs f JOIN records r ON r.id=f.from_id WHERE f.to_id=? ORDER BY r.id DESC LIMIT 500', r.id).filter((x) => canRead(user, x.type));
+    const incoming = db.all('SELECT DISTINCT r.* FROM refs f JOIN records r ON r.id=f.from_id WHERE f.to_id=? ORDER BY r.id DESC LIMIT 500', r.id).filter((x) => canReadRec(user, x));
     return {
+      canExport: can(user, r.type, 'X'), canPrint: can(user, r.type, 'P'),
       record: r, refs: lookups(user, [r]), actions: actionsFor(user, r),
       editable: canEdit(user, r) ? (st.edit === '*' ? Object.keys(t.sections) : st.edit) : [],
       linked: incoming.map((x) => brief(user, x)),
@@ -281,7 +291,7 @@ export function createEngine(path) {
   function search(user, q) {
     if (!q || q.length < 2) return [];
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-    return db.all("SELECT * FROM records WHERE number LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' ORDER BY updated_at DESC LIMIT 60", like, like).filter((r) => canRead(user, r.type)).slice(0, 25).map((r) => brief(user, r));
+    return db.all("SELECT * FROM records WHERE number LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' ORDER BY updated_at DESC LIMIT 200", like, like).map(hydrate).filter((r) => canReadRec(user, r)).slice(0, 25).map((r) => brief(user, r));
   }
   function attach(user, id, name, content) {
     const r = mustRead(user, id), st = TYPES[r.type].flow.states[r.status];
@@ -295,5 +305,5 @@ export function createEngine(path) {
   }
   function attachment(user, id) { const a = db.get('SELECT * FROM attachments WHERE id=?', Number(id)); if (!a) throw new HttpError(404, 'File not found.'); mustRead(user, a.record_id); return a; }
 
-  return { db, auth, audit, verifyAudit, get, all, pointing, current, kindOf, has, canRead, canCreate, allowed, isAuthor, isAssigned, create, update, transition, runTool, list, view, search, attach, attachment, brief, mustRead, makeCtx };
+  return { db, rbac, settings, can, canReadRec, now, auth, audit, verifyAudit, get, all, pointing, current, kindOf, has, canRead, canCreate, allowed, isAuthor, isAssigned, create, update, transition, runTool, list, view, search, attach, attachment, brief, mustRead, makeCtx };
 }

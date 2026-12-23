@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'ehs', name: 'Environment, Health & Safety', icon: 'W', purpose: 'Safe work, waste and environmental duties that protect people and product.',
+  key: 'ehs', name: 'Environment, Health & Safety', purpose: 'Safe work, waste and environmental duties that protect people and product.',
   types: {
     ehs_incident: {
       name: 'Safety incident / near miss', prefix: 'EHS', clauses: ['6.4.1'], desc: 'Anyone can report. Investigated to prevent recurrence.', open: true, due: 'due',

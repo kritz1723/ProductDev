@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
-  key: 'management', name: 'Management', icon: 'M', purpose: 'Direction, objectives, resources and review of the quality system.',
+  key: 'management', name: 'Management', purpose: 'Direction, objectives, resources and review of the quality system.',
   types: {
     policy: {
       name: 'Quality policy', prefix: 'POL', clauses: ['5.1', '5.3'], desc: 'Approved quality policy and QMS scope, with justified exclusions.',

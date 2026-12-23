@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'maintenance', name: 'Maintenance & Calibration', icon: 'E', purpose: 'Infrastructure, equipment upkeep and measurement traceability.',
+  key: 'maintenance', name: 'Maintenance & Calibration', purpose: 'Infrastructure, equipment upkeep and measurement traceability.',
   types: {
     equipment: {
       name: 'Equipment & instrument', prefix: 'EQP', clauses: ['6.3', '7.6', '7.5.1'], desc: 'Register with qualification, maintenance and calibration due dates.', titleT: '{name}', expiry: 'cal_due',

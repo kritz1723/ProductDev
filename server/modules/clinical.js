@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'clinical', name: 'Clinical Affairs', icon: 'L', purpose: 'Clinical evidence before and after launch.',
+  key: 'clinical', name: 'Clinical Affairs', purpose: 'Clinical evidence before and after launch.',
   types: {
     clinical_evaluation: {
       name: 'Clinical evaluation', prefix: 'CER', clauses: ['7.3.7', '7.1'], desc: 'Appraised evidence that the device is safe and performs.', titleT: '{device}', expiry: 'next',

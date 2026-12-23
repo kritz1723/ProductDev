@@ -25,6 +25,7 @@ The quality system core: documents, change, nonconformity, CAPA, audit, complain
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
 | Controlled document | 4.2.1, 4.2.2, 4.2.4 | Quality manual, SOPs, work instructions and forms, with revisions and read-and-understand training. | Draft → In review → Effective |
+| Page | 4.2.4, 4.2.5 | Your own pages: text and Excel-style tables with formulas. Build controlled documents from them. | Working page → Final |
 | Change control | 4.1, 4.2.4, 7.3.9 | Changes to processes, suppliers, documents, equipment and software. | Draft → Approved, implement → Closed |
 | Record retention | 4.2.5 | Where each kind of record is kept, for how long and why. | Draft → In review → Approved |
 | Nonconformity | 8.3.1, 8.3.2, 8.3.3 | Contain, evaluate, dispose. Raising one puts the lot on hold. | Draft → Evaluation → Disposition approved → Closed |
@@ -259,8 +260,8 @@ Safe work, waste and environmental duties that protect people and product.
 | 4.2.1 | Documentation – general | Controlled document |
 | 4.2.2 | Quality manual | Controlled document |
 | 4.2.3 | Medical device file | Medical device file, Design output, Device master record (BOM & route) |
-| 4.2.4 | Control of documents | Controlled document, Change control, Promotional material & claims, Application note |
-| 4.2.5 | Control of records | Record retention, IT system register, User access review, Backup restore test, Security incident |
+| 4.2.4 | Control of documents | Controlled document, Page, Change control, Promotional material & claims, Application note |
+| 4.2.5 | Control of records | Page, Record retention, IT system register, User access review, Backup restore test, Security incident |
 | 5.1 | Management commitment | Quality policy, Management review, Internal communication, Resource request |
 | 5.2 | Customer focus | Management review, Internal communication, Market & user research, Customer feedback |
 | 5.3 | Quality policy | Quality policy |

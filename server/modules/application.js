@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'application', name: 'Application Support', icon: 'U', purpose: 'Demonstrations, user training, go-live and day-to-day clinical application help.',
+  key: 'application', name: 'Application Support', purpose: 'Demonstrations, user training, go-live and day-to-day clinical application help.',
   types: {
     demo: {
       name: 'Product demonstration', prefix: 'DEM', clauses: ['7.2.3', '7.2.1'], desc: 'Demos and trials with user evaluation.', titleT: '{customer}: {device}', due: 'date',

@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'production', name: 'Production', icon: 'F', purpose: 'Controlled manufacture with a complete device history record.',
+  key: 'production', name: 'Production', purpose: 'Controlled manufacture with a complete device history record.',
   types: {
     work_order: {
       name: 'Work order / batch record', prefix: 'WO', clauses: ['7.5.1', '7.5.8', '7.5.9', '8.2.6'], desc: 'The device history record: materials, operations, operators, equipment, yield and release.', titleT: '{bom} · {lot_no}', due: 'due', panel: 'work_order',

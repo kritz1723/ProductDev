@@ -13,9 +13,16 @@ Software does not make a company compliant, and this software is not certified. 
 | Record lock and revisions | Approved content cannot change; a new revision replaces it on approval | revision replaces the old one |
 | Stock and genealogy | Append-only ledger | ledger equals stock; lot traces both ways |
 | Release control | One function decides lot status | rejected inspection, rework and release |
-| Confidential records | Recruitment and health records are visible to HR only | restricted records |
+| Confidential records | Recruitment and health records need edit rights in HR or an explicit grant | restricted records |
+
+| Role-based access | Six rights per department or function, checked on the server at every request; role changes are logged with who they affect | `output.test.js` |
+| Printed copies | Status, revision, copy number, user and time on each PDF; logged | `output.test.js` |
+| Table formulas | Calculated by the same code on screen, in PDF and in Excel export | `shared.test.js`. Verify the formulas you rely on |
 
 ## Decisions you need to make
+
+- **Roles.** The starter roles are examples. Match them to your job descriptions and review them periodically.
+- **Pages** are working records, not controlled documents. Decide what may stay on a page and what must become a document.
 
 - **Procedures.** The system carries out procedures; you still write and approve them.
 - **Risk acceptance.** The threshold is severity × probability ≥ 10 (`RISK_HIGH` in `server/reports.js`). Set it to your own policy.

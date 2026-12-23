@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'service', name: 'Service', icon: 'V', purpose: 'Installation, servicing and returns, analysed for complaints.',
+  key: 'service', name: 'Service', purpose: 'Installation, servicing and returns, analysed for complaints.',
   types: {
     unit: {
       name: 'Installed base', prefix: 'UNT', clauses: ['7.5.9', '7.5.4'], desc: 'Each unit in the field with its lot, customer and next service date.', titleT: 'SN {serial} · {item}', expiry: 'next_service',

@@ -1,11 +1,17 @@
-import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
+import { blocks, text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'qa', name: 'QMS / Quality Assurance', icon: 'A', purpose: 'The quality system core: documents, change, nonconformity, CAPA, audit, complaints and data analysis.',
+  key: 'qa', name: 'QMS / Quality Assurance', purpose: 'The quality system core: documents, change, nonconformity, CAPA, audit, complaints and data analysis.',
   types: {
     document: {
       name: 'Controlled document', prefix: 'DOC', clauses: ['4.2.1', '4.2.2', '4.2.4'], desc: 'Quality manual, SOPs, work instructions and forms, with revisions and read-and-understand training.', open: true, expiry: 'review_by',
-      sections: { Document: [text('title', 'Title', { req: 1 }), text('code', 'Document code', { req: 1, l: 1 }), select('level', 'Level', ['Quality manual', 'Procedure (SOP)', 'Work instruction', 'Form / template', 'Specification', 'External document'], { req: 1, l: 1 }), select('department', 'Owning department', '@departments', { req: 1, l: 1 }), multi('clauses', 'ISO 13485 clauses covered', '@clauses'), area('purpose', 'Purpose and scope', { req: 1 }), area('content', 'Content (or attach the file)'), area('change_summary', 'Change in this revision', { req: 1 }), multi('train', 'Train these departments', '@departments'), date('review_by', 'Review by', { req: 1, l: 1 })] },
+      tools: [{ id: 'template', label: 'Start from template' }],
+      sections: { Document: [text('title', 'Title', { req: 1 }), text('code', 'Document code', { req: 1, l: 1 }), select('level', 'Level', ['Quality manual', 'Procedure (SOP)', 'Work instruction', 'Form / template', 'Specification', 'External document'], { req: 1, l: 1 }), select('department', 'Owning department', '@departments', { req: 1, l: 1 }), multi('clauses', 'ISO 13485 clauses covered', '@clauses'), area('purpose', 'Purpose and scope', { req: 1 }), refs('sources', 'Built from', 'page'), blocks('content', 'Content'), area('change_summary', 'Change in this revision', { req: 1 }), multi('train', 'Train these departments', '@departments'), date('review_by', 'Review by', { req: 1, l: 1 })] },
       flow: flows.approval({ done: 'Effective' }),
+    },
+    page: {
+      name: 'Page', prefix: 'PG', clauses: ['4.2.4', '4.2.5'], desc: 'Your own pages: text and Excel-style tables with formulas. Build controlled documents from them.', open: true,
+      sections: { Page: [text('title', 'Title', { req: 1 }), select('department', 'Department', '@departments', { l: 1 }), text('tags', 'Labels', { l: 1 }), blocks('content', 'Content')] },
+      flow: { initial: 'draft', states: { draft: st('Working page', 'open', '*'), final: st('Final', 'done'), superseded: st('Superseded', 'off'), void: st('Withdrawn', 'off') }, transitions: [tr('finalise', 'Finalise', 'draft', 'final', { needs: ['content'], sign: 'Author' }), tr('revise', 'New revision', 'final', 'final', { revise: true, comment: true }), tr('void', 'Withdraw', ['draft', 'final'], 'void', { comment: true })] },
     },
     change_request: {
       name: 'Change control', prefix: 'CR', clauses: ['4.1', '4.2.4', '7.3.9'], desc: 'Changes to processes, suppliers, documents, equipment and software.', open: true, due: 'due',

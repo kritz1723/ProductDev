@@ -2,7 +2,7 @@ import { text, area, num, date, select, multi, ref, refs, table, user, flows, st
 const post = (label, needs = []) => ({ initial: 'draft', states: { draft: st('Draft', 'open', '*'), posted: st('Posted', 'done'), void: st('Void', 'off') }, transitions: [tr('post', label, 'draft', 'posted', { sign: 'Performed by', needs }), tr('void', 'Void', 'draft', 'void', { comment: true })] });
 const lotRef = (o) => ref('lot', 'Lot', 'lot', { req: 1, ...o });
 export default {
-  key: 'stores', name: 'Stores', icon: 'S', purpose: 'Identification, status, traceability and preservation of every lot.',
+  key: 'stores', name: 'Stores', purpose: 'Identification, status, traceability and preservation of every lot.',
   types: {
     item: {
       name: 'Item master', prefix: 'ITM', clauses: ['7.5.8', '7.4.1'], desc: 'Components, materials and finished devices.', titleT: '{code} {name}',

@@ -69,7 +69,7 @@ test('department limits and restricted records', () => {
 test('every step offered to a user is one the server accepts or explains', () => { for (const t of Object.keys(TYPES)) for (const r of e.all(t)) for (const a of e.view(B, r.id).actions) assert.ok(TYPES[t].flow.transitions.some((x) => x.action === a.action)); });
 test('every screen opens for every user', () => {
   const open = (user, path, query = {}) => { const r = routes.find((x) => x.method === 'GET' && x.re.test(path)); return r.fn({ e, user, query, params: r.re.exec(path).groups ?? {} }); };
-  for (const u of Object.values(U)) { for (const p of ['/api/meta', '/api/home', '/api/clauses', '/api/skills', '/api/risks']) assert.ok(open(u, p)); for (const { id, type } of e.db.all('SELECT id, type FROM records')) if (e.canRead(u, type)) assert.ok(open(u, `/api/record/${id}`)); }
+  for (const u of Object.values(U)) { for (const p of ['/api/meta', '/api/home', '/api/clauses', '/api/skills', '/api/risks']) if (p !== '/api/skills' || e.canRead(u, 'employee')) assert.ok(open(u, p)); for (const { id, type } of e.db.all('SELECT id, type FROM records')) if (e.canRead(u, type)) assert.ok(open(u, `/api/record/${id}`)); }
   assert.ok(!open(B, '/api/home').work.due.some((r) => r.type === 'audit' && r.status === 'reported'));
 });
 test('audit chain is intact and shows tampering', () => { assert.equal(e.verifyAudit().ok, true); e.db.raw.exec("DROP TRIGGER audit_no_update; UPDATE audit SET user_name='x' WHERE id=50"); assert.deepEqual([e.verifyAudit().ok, e.verifyAudit().brokenAt], [false, 50]); });

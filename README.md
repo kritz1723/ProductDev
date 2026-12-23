@@ -1,6 +1,6 @@
 # MedQMS
 
-An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 114 functions, and what one department signs controls what the next can do.
+An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 115 functions, and what one department signs controls what the next can do.
 
 It needs Node.js 22.13 or later and has no other dependencies.
 
@@ -15,7 +15,7 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 
 ## Start for real
 
-`npm start` creates `data/qms.db` and prints a setup code for the first administrator. The administrator creates users and gives each one member or manager rights per department. Administrators have no quality rights unless they are given some.
+`npm start` creates `data/qms.db` and prints a setup code for the first administrator. The administrator creates users and gives each one roles. Starter roles exist for every department (staff and manager), plus reader, document controller and external auditor. Administrators have no quality rights unless they are given a role.
 
 | Setting | Default | Use |
 |---|---|---|
@@ -23,6 +23,21 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 | `HOST`, `PORT` | `127.0.0.1`, `3000` | Address. Put an HTTPS proxy in front before others connect |
 | `SECURE_COOKIE` | off | Set to `1` behind HTTPS |
 | `BACKUP_DIR` | `data/backup` | Target of `npm run backup`, which also checks the copy |
+
+## Pages, documents, print and download
+
+- **Pages** hold text and Excel-style tables: formulas, copy and paste from Excel, fill down, undo, and `.xlsx` or `.csv` import. Limits are 500 rows and 30 columns per table.
+- **Build document** turns a page into a controlled document. Tables are copied with their source and date, so an approved document never changes when the page does.
+- **Print or download** makes a PDF, Excel, CSV, or a ZIP with the attached files. Drafts carry a watermark, each printed copy gets a number, and every file is written to the audit trail.
+- The PDF font covers Latin, Greek and Cyrillic. For other scripts, such as Devanagari, use "Print from the browser". That route has no copy number and is not logged.
+
+## Roles
+
+Each role grants View, Create, Edit, Approve, Export and Print per department. A single function can be set separately. Several roles add up. Confidential registers (health, recruitment) need edit rights or an explicit grant. A role without Print or Export cannot stop someone photographing or printing a screen they are allowed to see.
+
+## Design defaults
+
+**Design defaults** in the menu sets brand, theme, typeface, sizes, corners, spacing, contrast, menu, tables, forms, date and number formats, print layout and quality time limits for everyone. Each user can still choose their own theme, text size, spacing, contrast and movement.
 
 ## How the departments connect
 
@@ -45,6 +60,9 @@ Examples of what the system refuses:
 | `server/rules.js` | Cross-department rules: what blocks a step, what follows from it |
 | `server/engine.js` | Permissions, workflow, signatures, audit trail, stock ledger |
 | `server/reports.js` | Traceability, indicators, matrices |
+| `server/rbac.js`, `shared/access.js` | Roles and what they add up to |
+| `server/print.js` | Files that leave the system, with their audit entries |
+| `shared/` | Formulas, PDF, Excel and design defaults, used by server and browser |
 | `public/` | Screens, drawn from the module definitions |
 | `docs/MODULES.md` | Every function and the full clause table |
 | `docs/VALIDATION.md` | What you must do before using it for regulated records |
@@ -52,3 +70,5 @@ Examples of what the system refuses:
 To add a function, describe it in its department file. The screens, permissions, audit trail and clause table follow from that.
 
 `npm test` runs the checks.
+
+The typeface is Inter, under the SIL Open Font License (`server/fonts/LICENSE`).

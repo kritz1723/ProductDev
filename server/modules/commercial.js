@@ -1,7 +1,7 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 const lines = [ref('item', 'Item', 'item', { req: 1, states: ['active'] }), num('qty', 'Qty', { req: 1, min: 0.0001 }), num('price', 'Unit price', { min: 0 })];
 export default {
-  key: 'commercial', name: 'Commercial', icon: 'C', purpose: 'Customers, quotations, contract review and customer property.',
+  key: 'commercial', name: 'Commercial', purpose: 'Customers, quotations, contract review and customer property.',
   types: {
     customer: {
       name: 'Customer', prefix: 'CUS', clauses: ['7.2.1', '7.2.3', '7.5.9'], desc: 'Hospitals, distributors and consignees, qualified for their market.', titleT: '{name}',

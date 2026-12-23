@@ -3,7 +3,7 @@ const project = ref('project', 'Design project', 'design_project', { req: 1, l: 
 const phases = ['Planning', 'Inputs', 'Outputs', 'Verification', 'Validation', 'Transfer'];
 const adv = (a, label, from, to) => tr(a, label, from, to, { by: ['manager'], sign: 'Phase gate approval' });
 export default {
-  key: 'rnd', name: 'R&D / Design & Development', icon: 'R', purpose: 'Stage-gated design control from user need to design transfer.',
+  key: 'rnd', name: 'R&D / Design & Development', purpose: 'Stage-gated design control from user need to design transfer.',
   types: {
     design_project: {
       name: 'Design project', prefix: 'DP', clauses: ['7.3.1', '7.3.2', '7.3.10', '7.1'], desc: 'Plan and phase gates. The record page is the live design history file and trace matrix.', panel: 'design', due: 'target',

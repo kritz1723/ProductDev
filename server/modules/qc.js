@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'qc', name: 'Quality Control', icon: 'Q', purpose: 'Inspection and test at receipt, in process and before release.',
+  key: 'qc', name: 'Quality Control', purpose: 'Inspection and test at receipt, in process and before release.',
   types: {
     inspection_plan: {
       name: 'Inspection plan', prefix: 'IP', clauses: ['8.2.6', '7.4.3', '7.1'], desc: 'Characteristics, methods, sampling and acceptance criteria by stage.', titleT: '{stage}: {item}',

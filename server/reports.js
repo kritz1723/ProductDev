@@ -125,3 +125,26 @@ export function workList(e, user) {
   return { sign: sign.sort(by), mine: mine.sort(by), due: due.sort(by) };
 }
 export const moduleCounts = (e, user) => Object.fromEntries(MODULES.map((m) => [m.key, Object.fromEntries(Object.keys(m.types).filter((k) => e.canRead(user, k)).map((k) => { const rows = e.all(k); return [k, { total: rows.length, open: rows.filter(isOpen).length }]; }))]));
+
+/* ---------- QMS home ---------- */
+export const modulesFor = (user) => MODULES.map((m) => ({ key: m.key, name: m.name, types: Object.values(m.types).filter((t) => user.admin || user.can[t.id]).map((t) => ({ id: t.id, name: t.name, restricted: !!t.restricted })) }));
+export function qmsBoard(e, user) {
+  const t = today(), days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), by = (type, status) => e.all(type).filter((r) => r.status === status).length;
+  const docs = e.all('document'), levels = TYPES.document.fields.level.options, soon = addDays(t, 60);
+  const phases = ['draft', 'investigation', 'implementation', 'effectiveness', 'closed'], start = `${t.slice(0, 7)}-01`;
+  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(`${start}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 3 + i); return d.toISOString().slice(0, 7); });
+  const audits = e.all('audit').filter((a) => a.status !== 'void');
+  const covered = new Set(audits.filter((a) => ['reported', 'closed'].includes(a.status) && a.data.done >= addDays(t, -365)).flatMap((a) => a.data.clauses)), planned = new Set(audits.filter((a) => ['draft', 'active'].includes(a.status)).flatMap((a) => a.data.clauses));
+  return {
+    loop: [
+      { label: 'Find', note: 'New reports to assess', n: by('nc', 'draft') + by('complaint', 'draft') + by('audit', 'active'), go: 't-complaint' }, { label: 'Decide', note: 'Awaiting disposition', n: by('nc', 'evaluation'), go: 't-nc' },
+      { label: 'Investigate', note: 'Root cause open', n: by('capa', 'draft') + by('capa', 'investigation') + by('complaint', 'investigation'), go: 't-capa' }, { label: 'Fix', note: 'Actions running', n: by('capa', 'implementation') + by('nc', 'disposed'), go: 't-capa' },
+      { label: 'Prove', note: 'Effectiveness checks', n: by('capa', 'effectiveness'), go: 't-capa' },
+    ],
+    documents: levels.map((level) => { const d = docs.filter((r) => r.data.level === level); return { level, effective: d.filter((r) => r.status === 'approved').length, drafts: d.filter((r) => ['draft', 'review'].includes(r.status)).length, due: d.filter((r) => r.status === 'approved' && r.data.review_by <= soon).length }; }),
+    capas: e.all('capa').filter(isOpen).map((r) => ({ ...e.brief(user, r), phase: phases.indexOf(r.status), age: days(r.created_at.slice(0, 10), t), due: r.data.due, late: r.data.due < t, risk: r.data.risk })).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '')),
+    months: months.map((m) => ({ month: m, audits: audits.filter((a) => a.data.planned.startsWith(m)).map((a) => ({ ...e.brief(user, a), done: ['reported', 'closed'].includes(a.status) })) })),
+    clauses: Object.keys(CLAUSES).map((c) => ({ clause: c, label: CLAUSES[c], state: covered.has(c) ? 'audited' : planned.has(c) ? 'planned' : 'open' })),
+    pareto: pareto(e, 'nc', 'category'),
+  };
+}

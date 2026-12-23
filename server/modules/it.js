@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'it', name: 'IT & Cybersecurity', icon: 'I', purpose: 'Systems the QMS depends on, data integrity and device cybersecurity.',
+  key: 'it', name: 'IT & Cybersecurity', purpose: 'Systems the QMS depends on, data integrity and device cybersecurity.',
   types: {
     it_system: {
       name: 'IT system register', prefix: 'ITS', clauses: ['6.3', '4.1.6', '4.2.5'], desc: 'Every system, its risk and its validation status.',

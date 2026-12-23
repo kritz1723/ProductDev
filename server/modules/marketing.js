@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
-  key: 'marketing', name: 'Marketing', icon: 'K', purpose: 'Market needs, product briefs, approved claims and customer feedback.',
+  key: 'marketing', name: 'Marketing', purpose: 'Market needs, product briefs, approved claims and customer feedback.',
   types: {
     market_study: {
       name: 'Market & user research', prefix: 'MKR', clauses: ['7.2.1', '5.2'], desc: 'Voice of customer, competitor and clinical need evidence.',

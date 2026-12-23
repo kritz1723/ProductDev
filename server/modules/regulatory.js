@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
-  key: 'regulatory', name: 'Regulatory Affairs', icon: 'G', purpose: 'Medical device files, market authorisation, standards, vigilance and recalls.',
+  key: 'regulatory', name: 'Regulatory Affairs', purpose: 'Medical device files, market authorisation, standards, vigilance and recalls.',
   types: {
     device: {
       name: 'Medical device file', prefix: 'MDF', clauses: ['4.2.3', '7.2.1'], desc: 'One file per device type or family: description, intended use, labelling, specifications and references.', titleT: '{name}',

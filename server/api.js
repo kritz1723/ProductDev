@@ -3,15 +3,22 @@ import { meta } from './modules/index.js';
 import { designStatus } from './rules.js';
 import { samplingPlan, capability, AQLS } from './sampling.js';
 import * as rep from './reports.js';
+import { ACTIONS, CAPS } from './rbac.js';
+import { TYPES } from './modules/index.js';
+
+const sees = (e, user, type) => { if (!e.canRead(user, type)) throw new HttpError(403, 'Your role does not include this view.'); };
+const adminOnly = (user) => { if (!user.admin) throw new HttpError(403, 'Administrators only.'); };
+const auditOnly = (user) => { if (!user.caps.includes('audit') && !user.admin) throw new HttpError(403, 'Your role does not include the full audit trail.'); };
 
 /** Route table: [method, pattern, handler({ e, user, params, query, body })]. Everything here needs a login. */
 export const routes = [
-  ['GET', '/api/meta', ({ e, user }) => ({ modules: meta().map((m) => ({ ...m, types: m.types.filter((t) => e.canRead(user, t.id)).map((t) => ({ ...t, canCreate: e.canCreate(user, t.id) })) })), users: e.auth.list().map(({ id, name, active }) => ({ id, name, active })), me: user, aqls: AQLS })],
-  ['GET', '/api/home', ({ e, user }) => ({ work: rep.workList(e, user), kpis: rep.kpis(e), counts: rep.moduleCounts(e, user), nc: rep.pareto(e, 'nc', 'category'), complaints: rep.monthly(e, 'complaint', 'received') })],
+  ['GET', '/api/meta', ({ e, user }) => ({ modules: meta().map((m) => ({ ...m, types: m.types.filter((t) => e.canRead(user, t.id) || e.canCreate(user, t.id)).map((t) => ({ ...t, canCreate: e.canCreate(user, t.id) })) })).filter((m) => m.types.length), settings: e.settings.get(), actions: ACTIONS, caps: CAPS, users: e.auth.list().map(({ id, name, active }) => ({ id, name, active })), me: user, aqls: AQLS, allModules: rep.modulesFor({ admin: true }) })],
+  ['GET', '/api/home', ({ e, user }) => ({ work: rep.workList(e, user), kpis: rep.kpis(e).filter((k) => e.canRead(user, k.type)), counts: rep.moduleCounts(e, user), nc: e.canRead(user, 'nc') ? rep.pareto(e, 'nc', 'category') : null, complaints: e.canRead(user, 'complaint') ? rep.monthly(e, 'complaint', 'received') : null })],
+  ['GET', '/api/qms', ({ e, user }) => { ['nc', 'capa', 'audit', 'complaint', 'document'].forEach((t) => sees(e, user, t)); return rep.qmsBoard(e, user); }],
   ['GET', '/api/search', ({ e, user, query }) => e.search(user, query.q)],
   ['GET', '/api/clauses', ({ e, user }) => rep.clauseMatrix(e, user)],
-  ['GET', '/api/skills', ({ e }) => rep.skillMatrix(e)],
-  ['GET', '/api/risks', ({ e }) => e.all('risk').filter((r) => !['void', 'superseded'].includes(r.status)).map((r) => ({ id: r.id, number: r.number, title: r.title, s: r.data.severity, p: r.data.probability, rs: r.data.r_severity, rp: r.data.r_probability }))],
+  ['GET', '/api/skills', ({ e, user }) => { ['employee', 'training', 'course'].forEach((t) => sees(e, user, t)); return rep.skillMatrix(e); }],
+  ['GET', '/api/risks', ({ e, user }) => !e.canRead(user, 'risk') ? [] : e.all('risk').filter((r) => !['void', 'superseded'].includes(r.status)).map((r) => ({ id: r.id, number: r.number, title: r.title, s: r.data.severity, p: r.data.probability, rs: r.data.r_severity, rp: r.data.r_probability }))],
   ['GET', '/api/records', ({ e, user, query }) => e.list(user, query)],
   ['POST', '/api/records/:type', ({ e, user, params, body }) => e.create(user, params.type, body.data ?? {})],
   ['GET', '/api/record/:id', ({ e, user, params }) => {
@@ -36,12 +43,16 @@ export const routes = [
   ['GET', '/api/tools/aql', ({ query }) => samplingPlan(query.lot, query.aql) ?? (() => { throw new HttpError(422, 'Enter a lot size and an AQL.'); })()],
   ['POST', '/api/tools/capability', ({ body }) => capability([].concat(body.values ?? []).slice(0, 10000), body.lsl ?? NaN, body.usl ?? NaN) ?? (() => { throw new HttpError(422, 'Enter at least two measurements.'); })()],
   ['GET', '/api/audit', ({ e, user, query }) => {
-    if (!e.has(user, 'qa', 'manager') && !user.admin) throw new HttpError(403, 'Only QA managers and administrators can read the full audit trail.');
+    auditOnly(user);
     const before = Number(query.before) || Number.MAX_SAFE_INTEGER;
-    return e.db.all('SELECT a.id,a.at,a.user_name,a.record_id,a.action,a.detail,r.number,r.type FROM audit a LEFT JOIN records r ON r.id=a.record_id WHERE a.id<? ORDER BY a.id DESC LIMIT 200', before).map((a) => ({ ...a, detail: a.type && !e.canRead(user, a.type) ? { restricted: true } : JSON.parse(a.detail) }));
+    return e.db.all('SELECT a.id,a.at,a.user_name,a.record_id,a.action,a.detail,r.number,r.type FROM audit a LEFT JOIN records r ON r.id=a.record_id WHERE a.id<? ORDER BY a.id DESC LIMIT 200', before).map((a) => ({ ...a, detail: a.type && !user.admin && !e.canRead(user, a.type) || TYPES[a.type]?.restricted && !e.canRead(user, a.type) ? { restricted: true } : JSON.parse(a.detail) }));
   }],
-  ['GET', '/api/audit/verify', ({ e, user }) => { if (!e.has(user, 'qa', 'manager') && !user.admin) throw new HttpError(403, 'Not allowed.'); return e.verifyAudit(); }],
-  ['GET', '/api/users', ({ e, user }) => { if (!user.admin) throw new HttpError(403, 'Administrators only.'); return e.auth.list(); }],
-  ['POST', '/api/users', ({ e, user, body }) => { if (!user.admin) throw new HttpError(403, 'Administrators only.'); return e.auth.create(user, body); }],
-  ['PUT', '/api/users/:id', ({ e, user, params, body }) => { if (!user.admin) throw new HttpError(403, 'Administrators only.'); return e.auth.update(user, Number(params.id), body); }],
+  ['GET', '/api/audit/verify', ({ e, user }) => { auditOnly(user); return e.verifyAudit(); }],
+  ['GET', '/api/roles', ({ e, user }) => { adminOnly(user); return e.rbac.list(); }],
+  ['POST', '/api/roles', ({ e, user, body }) => { adminOnly(user); return e.rbac.save(user, 0, body); }],
+  ['PUT', '/api/roles/:id', ({ e, user, params, body }) => { adminOnly(user); return e.rbac.save(user, Number(params.id), body); }],
+  ['PUT', '/api/settings', ({ e, user, body }) => { if (!user.admin && !user.caps.includes('settings')) throw new HttpError(403, 'Your role cannot change the company defaults.'); return e.settings.set(user, body); }],
+  ['GET', '/api/users', ({ e, user }) => { adminOnly(user); return e.auth.list(); }],
+  ['POST', '/api/users', ({ e, user, body }) => { adminOnly(user); return e.auth.create(user, body); }],
+  ['PUT', '/api/users/:id', ({ e, user, params, body }) => { adminOnly(user); return e.auth.update(user, Number(params.id), body); }],
 ].map(([method, path, fn]) => ({ method, path, fn, re: new RegExp(`^${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`) }));

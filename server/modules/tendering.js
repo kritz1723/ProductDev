@@ -1,6 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
-  key: 'tendering', name: 'Tendering', icon: 'T', purpose: 'Public and hospital tenders from notice to contract, with honest compliance statements.',
+  key: 'tendering', name: 'Tendering', purpose: 'Public and hospital tenders from notice to contract, with honest compliance statements.',
   types: {
     tender: {
       name: 'Tender', prefix: 'TND', clauses: ['7.2.1', '7.2.2'], desc: 'Go / no-go, technical compliance sheet, document checklist, bid and result.', due: 'closes',

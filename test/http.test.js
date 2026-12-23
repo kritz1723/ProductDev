@@ -11,7 +11,7 @@ test('set-up needs the code and works once', async () => {
 });
 test('nothing is readable without a session', async () => { for (const p of ['/api/meta', '/api/home', '/api/records?type=nc', '/api/record/1', '/api/audit', '/api/users', '/api/file/1']) assert.equal((await call(p)).s, 401, p); });
 test('new users must change the first password; admins have no quality rights', async () => {
-  assert.equal((await call('/api/users', { m: 'POST', c: admin, b: { username: 'qa1', name: 'Q', password: pw, roles: { qa: 'manager' } } })).s, 200); const l = await call('/api/login', { m: 'POST', b: { username: 'qa1', password: pw } }); assert.equal((await call('/api/meta', { c: l.c })).s, 403);
+  assert.equal((await call('/api/users', { m: 'POST', c: admin, b: { username: 'qa1', name: 'Q', password: pw, role_ids: [e.rbac.byName('QMS / Quality Assurance manager').id] } })).s, 200); const l = await call('/api/login', { m: 'POST', b: { username: 'qa1', password: pw } }); assert.equal((await call('/api/meta', { c: l.c })).s, 403);
   assert.equal((await call('/api/password', { m: 'POST', c: l.c, b: { old: pw, next: 'another-pass-2' } })).s, 200); assert.equal((await call('/api/meta', { c: l.c })).s, 401); qa = (await call('/api/login', { m: 'POST', b: { username: 'qa1', password: 'another-pass-2' } })).c; assert.equal((await call('/api/meta', { c: qa })).s, 200);
   assert.equal((await call('/api/users', { c: qa })).s, 403); assert.equal((await call('/api/records/nc', { m: 'POST', c: admin, b: { data: {} } })).s, 403);
 });
