@@ -1,6 +1,6 @@
 import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, crumbs, reveal, optLab, optVal, outputDialog, recLink, renderBlocks, tabset, toast, when } from './ui.js';
 import { blocksInput } from './editor.js';
-import { canSeeBoard, qmsBoard } from './qms.js';
+import { canSeeBoard, qmsHome, qmsTabs, qmsTools } from './modules/qms/screen.js';
 import { canSeeDesign, designHome, designTools, manyPage, projectTabs, riskMatrix } from './modules/design/screen.js';
 import { designPage, rolePage, rolesPage, usersPage } from './admin.js';
 import { toBlocks } from './shared/sheet.js';
@@ -85,7 +85,7 @@ async function home() {
 }
 async function department(k) {
   const m = dept(k); if (!m) throw new Error('Unknown department.');
-  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsBoard : k === 'rnd' && canSeeDesign() ? designHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
+  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsHome : k === 'rnd' && canSeeDesign() ? designHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
   const cards = (stage) => h('div', { cls: 'funcs' }, m.types.filter((t) => t.stage === stage).map((t) => h('a', { cls: 'func', href: `#t-${t.id}` }, h('strong', {}, t.name), h('p', {}, t.desc), h('div', { cls: 'row' }, h('span', { cls: 'small grow' }, `${counts[t.id]?.total ?? 0} ${counts[t.id]?.total === 1 ? 'record' : 'records'}, ${counts[t.id]?.open ?? 0} open`), t.restricted ? h('span', { cls: 'tag' }, 'Confidential') : null, h('span', { cls: 'tag', title: 'ISO 13485 clauses' }, t.clauses.join(', ') || 'Business')))));
   const tabs = board ? [...await board(), { label: 'Functions', body: stages.map((x) => h('section', { cls: 'part' }, x ? h('h2', {}, x) : null, cards(x))) }] : stages.map((x) => ({ label: x ?? 'Functions', body: cards(x) }));
   return [h('p', { cls: 'crumb' }, m.group), heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null), tabset(tabs, `d-${k}`)];
@@ -134,7 +134,7 @@ async function record(id) {
     const parts = [...pages.filter((f) => !nice(r.data[f.key]) || edit.includes(Object.keys(t.sections).find((s) => t.sections[s].includes(f)))).map((f) => ({ label: f.label, body: h('section', { cls: 'cardbox' }, nice(r.data[f.key]) ? h('div', { cls: 'empty' }, h('p', {}, 'There is no content yet.'), btn('plus', 'Write or add a table', () => editing())) : renderBlocks(r.data[f.key])) })),
       ...Object.entries(t.sections).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([, fs]) => fs.length).map(([s, fs]) => ({ label: pages.length ? `${s} details` : s, body: h('section', { cls: 'cardbox' }, h('h2', { cls: v.design ? '' : 'sect' }, v.design ? 'Project details' : pages.length ? `${s} details` : s), !edit.includes(s) && fs.every((f) => nice(r.data[f.key])) ? h('p', { cls: 'soft' }, 'Nothing recorded here yet.') : h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs)))))) }))];
     // A project shows its own workspace; its fields are part of the overview.
-    wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : [...parts, ...panel(v)]), ...about()], `r${r.id}`); body.replaceChildren(shown);
+    wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : v.qms ? qmsTabs(v, parts) : [...parts, ...panel(v)]), ...about()], `r${r.id}`); body.replaceChildren(shown);
   };
   const editing = () => {
     const data = structuredClone(r.data), refs = { ...v.refs }, box = formTabs(edit.map((s) => [s, t.sections[s]]), data, refs, needs, shown.now()); wrong = box.wrong;
@@ -197,7 +197,7 @@ async function toolbox() {
     { label: 'AQL sampling', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'AQL sampling'), h('p', { cls: 'soft small' }, 'Single sampling, normal inspection, general level II, after ISO 2859-1. Confirm against your copy of the standard.'), h('div', { cls: 'form' }, h('div', {}, h('label', { for: 'aql-lot' }, 'Lot size'), lot), h('div', {}, h('label', { for: 'aql-v' }, 'AQL %'), aql)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: calc }, 'Find plan')), out) },
     { label: 'Process capability', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'Process capability'), h('label', { for: 'cpk-v', cls: 'lab' }, 'Measurements in time order'), vals, h('div', { cls: 'form', style: 'margin-top:10px' }, h('div', {}, h('label', { for: 'cpk-l' }, 'Lower limit'), lo), h('div', {}, h('label', { for: 'cpk-u' }, 'Upper limit'), hi)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: cap }, 'Calculate')), out2) },
     { label: 'Risk matrix', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'Risk matrix, all projects'), riskMatrix(risks)) },
-    ...designTools(),
+    ...designTools(), ...qmsTools(),
     { label: 'Tools in records', body: h('div', { cls: 'funcs' }, [['capa', '5-Why and 6M', 'Root cause analysis inside every CAPA.'], ['fmea', 'FMEA', 'Failure modes with RPN before and after action.'], ['concept', 'Concept selection', 'Concepts scored against weighted criteria.'], ['supplier_eval', 'Supplier scorecard', 'Quality, delivery and service, weighted.'], ['production_plan', 'MRP', 'Demand exploded into shortages.'], ['supplier_bill', 'Three-way match', 'Order, receipt and bill compared.'], ['test_method', 'Gauge R&R', 'Record of measurement system studies.'], ['market_study', 'Kano', 'Classify what users need.'], ['cost_of_quality', 'Cost of quality', 'Prevention, appraisal and failure costs.']].filter(([k]) => T[k]).map(([k, a, b]) => h('a', { cls: 'func', href: `#t-${k}` }, h('strong', {}, a), h('p', {}, b)))) }], 'tools')];
 }
 async function auditPage() {

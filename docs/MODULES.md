@@ -20,18 +20,24 @@ Direction, objectives, resources and review of the quality system.
 
 ## QMS / Quality Assurance
 
-The quality system core: documents, change, nonconformity, CAPA, audit, complaints and data analysis.
+The quality system core: documents, change, nonconformity, complaints, CAPA, audits, process risks and data analysis.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
 | Controlled document | 4.2.1, 4.2.2, 4.2.4 | Quality manual, SOPs, work instructions and forms, with revisions and read-and-understand training. | Draft → In review → Effective |
 | Page | 4.2.4, 4.2.5 | Your own pages: text and Excel-style tables with formulas. Build controlled documents from them. | Working page → Final |
+| Periodic document review | 4.2.4 | Confirm that a document is still right, or say what has to change. Moves its next review date. | Draft → Completed |
+| Controlled copy | 4.2.4 | Printed copies on the floor. When a document is replaced, its copies are called back. | Draft → Issued → Call back → Returned |
 | Change control | 4.1, 4.2.4, 7.3.9 | Changes to processes, suppliers, documents, equipment and software. | Draft → Approved, implement → Closed |
 | Record retention | 4.2.5 | Where each kind of record is kept, for how long and why. | Draft → In review → Approved |
 | Nonconformity | 8.3.1, 8.3.2, 8.3.3 | Contain, evaluate, dispose. Raising one puts the lot on hold. | Draft → Evaluation → Disposition approved → Closed |
-| CAPA | 8.5.2, 8.5.3, 8.5.1 | Root cause by 5-Why and 6M, action plan, and a real effectiveness check. | Draft → Investigation → Action plan & implementation → Effectiveness check → Closed |
 | Complaint | 8.2.2, 8.2.3, 7.2.3 | Evaluate, decide reportability, investigate, reply. Anyone can log one. | Received → Investigation → Closed |
-| Audit | 8.2.4, 7.4.1 | Audit programme, clause-based findings and automatic CAPA for nonconformities. | Planned → In progress → Reported, actions open → Closed |
+| CAPA | 8.5.2, 8.5.3, 8.5.1 | Root cause by 5-Why and 6M, action plan, and an effectiveness check against real recurrence. | Draft → Investigation → Action plan & implementation → Effectiveness check → Closed |
+| Due-date extension | 8.5.2, 8.3.1 | More time for a CAPA, nonconformity, complaint or change, with a reason and an independent approval. | Draft → In review → Granted |
+| Improvement idea | 8.5.1 | Anyone can suggest a better way. Accepted ideas get an owner and a date. | New → Accepted → Done |
+| Audit programme | 8.2.4 | The year plan, weighted by risk and earlier results. Approving it opens the audits. | Draft → In review → Approved |
+| Audit | 8.2.4, 7.4.1 | Checklist by clause, graded findings and automatic CAPA for nonconformities. | Planned → In progress → Reported, actions open → Closed |
+| Process risk | 4.1, 8.5.3 | Risks of the quality system itself, scored before and after control. High ones steer the audit programme. | Draft → In review → Approved |
 | Process monitoring | 8.2.5, 8.1, 8.4 | Planned versus achieved results of QMS processes. | Draft → Completed |
 | Data analysis | 8.4, 8.1 | Periodic trend analysis of feedback, conformity, processes, suppliers, audits and service. | Draft → In review → Approved |
 | Software validation | 4.1.6, 7.5.6, 7.6 | Validation of software used in the QMS, production and measurement, including this one. | Draft → In review → Validated |
@@ -263,13 +269,13 @@ Safe work, waste and environmental duties that protect people and product.
 
 | Clause | Topic | Functions |
 |---|---|---|
-| 4.1 | QMS general requirements, process approach, risk-based control | QMS process, QMS change plan, Change control, Regulation & standard, Market authorisation |
+| 4.1 | QMS general requirements, process approach, risk-based control | QMS process, QMS change plan, Change control, Process risk, Regulation & standard, Market authorisation |
 | 4.1.5 | Outsourced processes | QMS process, Distributor agreement, Supplier, Quality agreement |
 | 4.1.6 | Validation of QMS software | Software validation, IT system register |
 | 4.2.1 | Documentation – general | Controlled document |
 | 4.2.2 | Quality manual | Controlled document |
 | 4.2.3 | Medical device file | Medical device file, Design output, Device master record (BOM & route) |
-| 4.2.4 | Control of documents | Controlled document, Page, Change control, Promotional material & claims, Application note |
+| 4.2.4 | Control of documents | Controlled document, Page, Periodic document review, Controlled copy, Change control, Promotional material & claims, Application note |
 | 4.2.5 | Control of records | Page, Record retention, IT system register, User access review, Backup restore test, Security incident |
 | 5.1 | Management commitment | Quality policy, Internal communication, Resource request, Management review |
 | 5.2 | Customer focus | Internal communication, Management review, Market & user research, Customer feedback |
@@ -318,14 +324,14 @@ Safe work, waste and environmental duties that protect people and product.
 | 8.2.1 | Feedback | Post-market surveillance, Customer feedback, Literature search, Post-market clinical follow-up, Application query, Security incident |
 | 8.2.2 | Complaint handling | Complaint, Service visit, Application query |
 | 8.2.3 | Reporting to regulatory authorities | Complaint, Vigilance report, Advisory notice / recall |
-| 8.2.4 | Internal audit | Audit |
+| 8.2.4 | Internal audit | Audit programme, Audit |
 | 8.2.5 | Monitoring and measurement of processes | QMS process, Process monitoring |
 | 8.2.6 | Monitoring and measurement of product | Dispatch, Work order / batch record, Inspection plan, Inspection & test record, Test method validation |
-| 8.3.1 | Control of nonconforming product – general | Nonconformity |
+| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension |
 | 8.3.2 | Nonconformity detected before delivery | Nonconformity |
 | 8.3.3 | Nonconformity detected after delivery | Nonconformity, Advisory notice / recall, Returned product (RMA) |
 | 8.3.4 | Rework | Rework order |
 | 8.4 | Analysis of data | Quality objective, Management review, Process monitoring, Data analysis, Post-market surveillance, Cost of quality, Post-market clinical follow-up, Supplier re-evaluation |
-| 8.5.1 | Improvement – general | Action item, CAPA, Cost of quality |
-| 8.5.2 | Corrective action | CAPA |
-| 8.5.3 | Preventive action | CAPA |
+| 8.5.1 | Improvement – general | Action item, CAPA, Improvement idea, Cost of quality |
+| 8.5.2 | Corrective action | CAPA, Due-date extension |
+| 8.5.3 | Preventive action | CAPA, Process risk |

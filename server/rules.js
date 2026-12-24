@@ -5,6 +5,8 @@ import { samplingPlan } from './sampling.js';
 import { mgmtInputs, analysisInputs, traceForward } from './reports.js';
 // Departments that already live in their own folder bring their own rules.
 import * as design from '../modules/design/rules.js';
+import * as qms from '../modules/qms/rules.js';
+import { MODULES } from './modules/index.js';
 
 const yes = (v) => v === 'Yes';
 const past = (d, on) => !!d && d < on;
@@ -68,7 +70,7 @@ const set = (d, k, v) => { if (Number.isFinite(v)) d[k] = round(v); else delete 
 export const derive = {
   invoice: money, supplier_bill: money, expense: total, budget: total,
   cost_of_quality(d) { d.total = sum(['prevention', 'appraisal', 'internal', 'external'], (k) => d[k]); set(d, 'pct', d.sales ? Math.round(d.total / d.sales * 10000) / 100 : NaN); },
-  ...design.derive,
+  ...design.derive, ...qms.derive,
   supplier_eval(d) { set(d, 'total', d.quality * 0.5 + d.delivery * 0.3 + d.service * 0.2); },
   inspection(d) {
     for (const t of d.tests ?? []) if (t.measured !== undefined && (t.min !== undefined || t.max !== undefined)) {
@@ -84,7 +86,7 @@ const allYes = (keys) => (c, r, fail) => { for (const k of keys) if (r.data[k] =
 const refsApproved = (keys) => (c, r, fail) => { for (const k of keys) for (const id of r.data[k] ?? []) { const x = c.get(id); if (x.status !== 'approved') fail(`${x.number} must be approved and current`); } };
 
 export const guards = {
-  ...design.guards,
+  ...design.guards, ...qms.guards,
   // Management, HR
   'training.deliver': (c, r, fail) => {
     if (!r.data.course && !r.data.document) fail('Choose a course or a document');
@@ -224,30 +226,6 @@ export const guards = {
   },
   'equipment.activate': (c, r, fail) => { if (!yes(r.data.calibrate)) return; if (!r.data.cal_months) fail('Calibration interval is missing'); if (!r.data.cal_due || past(r.data.cal_due, c.today)) fail('Record a valid calibration first'); },
   'calibration.complete': (c, r, fail) => { if (r.data.points.some((p) => p.result === 'Fail') !== (r.data.outcome === 'Fail')) fail('Outcome does not match the point results'); if (r.data.outcome === 'Fail' && !r.data.impact) fail('Assess the validity of earlier results'); if (past(c.today, r.data.date)) fail('Date is in the future'); if (yes(c.get(r.data.equipment).data.calibrate) && !c.get(r.data.equipment).data.cal_months) fail('The instrument has no calibration interval'); },
-  // QMS
-  'change_request.close': (c, r, fail) => { for (const t of r.data.tasks) if (!yes(t.done)) fail(`Task "${t.task}" is not done`); },
-  'nc.dispose': (c, r, fail) => {
-    const d = r.data; if (d.lot && d.disposition === 'No product affected') fail('A lot is linked, so choose what happens to it'); if (!d.lot && d.disposition !== 'No product affected') fail('No lot is linked to this disposition');
-    if (d.lot && d.qty > (c.get(d.lot).data.qty ?? 0)) fail('Affected quantity is more than the stock on hand');
-  },
-  'nc.close': (c, r, fail) => {
-    if (r.data.disposition !== 'Rework') return;
-    const rw = c.pointing(r.id, 'rework', 'nc').filter((x) => x.status === 'completed').at(-1); if (!rw) { fail('Rework is not completed'); return; }
-    if (!c.pointing(rw.id, 'inspection', 'source').some((i) => i.status === 'accepted')) fail('Re-inspection after rework is not accepted');
-  },
-  'capa.implemented': (c, r, fail) => { r.data.actions.forEach((a) => { if (!a.done || !a.evidence) fail(`Action "${a.action}" needs a done date and evidence`); }); },
-  'capa.close': (c, r, fail) => { if (!yes(r.data.effective)) fail('Not effective: send it back to investigation'); if (c.today < r.data.check_on) fail(`The effectiveness check is planned for ${r.data.check_on}`); },
-  'audit.start': (c, r, fail) => {
-    if (r.data.kind === 'Internal') { if (!r.data.department) fail('Choose the audited department'); else { if (c.deptsOf(r.data.lead)[r.data.department]) fail('The lead auditor belongs to the audited department'); } }
-    if (r.data.kind === 'Supplier' && !r.data.supplier) fail('Choose the supplier');
-  },
-  'audit.report': (c, r, fail) => { if (c.user.id !== r.data.lead) fail('The lead auditor signs the report'); },
-  'audit.close': (c, r, fail) => { for (const x of c.pointing(r.id, 'capa', 'sources')) if (!['closed', 'void'].includes(x.status)) fail(`${x.number} is still open`); },
-  'complaint.assess': (c, r, fail) => { const d = r.data; if (!yes(d.investigate) && !d.no_investigation) fail('Say why no investigation is needed'); if (['Serious injury', 'Death'].includes(d.harm) && !yes(d.reportable) && !c.has('regulatory', 'manager')) fail('Only the regulatory manager can decide that serious harm is not reportable'); },
-  'complaint.close': (c, r, fail) => {
-    const d = r.data; if (yes(d.investigate) && (!d.investigation || !d.cause)) fail('Investigation and cause are needed');
-    if (yes(d.reportable)) { const v = c.pointing(r.id, 'vigilance', 'complaint'); if (!v.length || v.some((x) => x.status === 'draft')) fail('The vigilance report has not been sent'); }
-  },
   // Service, application support
   'installation.complete': (c, r, fail) => { for (const x of r.data.checks) if (x.result !== 'Pass') fail(`Check "${x.check}" did not pass`); },
   'service_request.complete': (c, r, fail) => { if (r.data.test !== 'Pass') fail('The unit did not pass its safety and function test'); for (const p of r.data.parts ?? []) if (c.get(p.lot).status !== 'released' || past(c.get(p.lot).data.expiry, c.today)) fail(`Part lot ${c.get(p.lot).data.lot_no} cannot be used`); },
@@ -263,7 +241,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
-  ...design.effects,
+  ...design.effects, ...qms.effects,
   'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
@@ -272,7 +250,7 @@ export const effects = {
   },
   'training.confirm': (c, r) => { const m = r.data.course && c.get(r.data.course).data.validity; if (m) c.patch(r.id, { expires: addMonths(r.data.date, m) }); },
   'training.fail': (c, r) => assignTraining(c, r.data.employee, { course: r.data.course, document: r.data.document }),
-  'document.approve': (c, r) => { if (r.data.train) for (const e of c.all('employee', 'active')) if (r.data.train.includes(e.data.department)) assignTraining(c, e.id, { document: r.id }); },
+  'document.approve': (c, r) => { qms.effects['document.approve'](c, r); if (r.data.train) for (const e of c.all('employee', 'active')) if (r.data.train.includes(e.data.department)) assignTraining(c, e.id, { document: r.id }); },
   'feedback.complete': complaintFrom((d) => ({ summary: d.summary, customer: d.customer, description: d.detail })),
   'app_ticket.complete': complaintFrom((d) => ({ summary: d.question, customer: d.customer, description: `${d.question}\n${d.complaint_reason}` })),
   'receipt.complete': (c, r) => credit(c, r.data.invoice, r.data.amount), 'credit_note.approve': (c, r) => credit(c, r.data.invoice, r.data.amount),
@@ -324,11 +302,6 @@ export const effects = {
     if (['Scrap', 'Return to supplier'].includes(disposition)) { const q = Math.min(qty ?? Infinity, c.get(lot).data.qty ?? 0); if (q > 0) c.move(lot, -q, disposition === 'Scrap' ? 'scrap' : 'return to supplier', r.id); if (!c.get(lot).data.qty) { c.setStatus(lot, 'rejected', `${r.number}: ${disposition}`); return; } }
     settleLot(c, lot, `${r.number} closed: ${disposition}`);
   },
-  'audit.report': (c, r) => {
-    const boss = c.managersOf(r.data.kind === 'Supplier' ? 'purchase' : r.data.department)[0]?.id ?? r.data.lead;
-    for (const f of r.data.findings ?? []) if (['Major', 'Minor'].includes(f.grade)) c.create('capa', { title: `${f.clause}: ${f.finding}`.slice(0, 480), kind: 'Corrective', sources: [r.id], statement: `Audit finding (${f.grade}) against ${f.clause}: ${f.finding}`, risk: f.grade === 'Major' ? 'High' : 'Medium', owner: boss, due: addDays(c.today, f.grade === 'Major' ? 30 : 60) });
-  },
-  'complaint.assess': (c, r) => { if (yes(r.data.reportable) && !c.pointing(r.id, 'vigilance', 'complaint').length) c.create('vigilance', { title: r.title, complaint: r.id, aware: r.data.received, description: r.data.description, market: r.data.customer && c.get(r.data.customer).data.market, severity: { Death: 'Death', 'Serious injury': 'Serious deterioration' }[r.data.harm] }); },
   'recall.start': (c, r) => { for (const l of r.data.lots) settleLot(c, l, `${r.number} started`); },
   'recall.close': (c, r) => { for (const l of r.data.lots) c.setStatus(l, 'rejected', `${r.number} closed`); },
   'installation.complete': (c, r) => { c.patch(r.data.unit, { next_service: r.data.next_service }); c.setStatus(r.data.unit, 'installed', r.number); },
@@ -351,7 +324,8 @@ const DOC_TEMPLATES = {
   'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
 };
 export const tools = {
-  ...design.tools,
+  ...design.tools, ...qms.tools,
+  'audit_program.suggest': (c, r) => qms.tools['audit_program.suggest'](c, r, { departments: MODULES.map((m) => ({ key: m.key, name: m.name, clauses: [...new Set(Object.values(m.types).flatMap((t) => t.clauses))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) })) }),
   'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),
   'data_analysis.analyse': (c) => analysisInputs(c),

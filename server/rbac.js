@@ -13,7 +13,7 @@ const base = () => everyone('VP', ['accounts']);
 export const STARTER_ROLES = [
   { name: 'Reader', description: 'Reads and prints everything except Accounts. Can raise reports.', grants: base(), caps: ['raise'] },
   { name: 'External auditor', description: 'Reads and exports. Cannot change anything.', grants: everyone('VXP'), caps: ['audit'] },
-  { name: 'Document controller', description: 'Prepares documents, changes and retention rules. Does not approve.', grants: { ...base(), 't:document': 'VCEXP', 't:change_request': 'VCEXP', 't:record_register': 'VCEXP' }, caps: ['raise'] },
+  { name: 'Document controller', description: 'Prepares documents, changes and retention rules. Does not approve.', grants: { ...base(), 't:document': 'VCEXP', 't:change_request': 'VCEXP', 't:record_register': 'VCEXP', 't:document_review': 'VCEXP', 't:controlled_copy': 'VCEXP' }, caps: ['raise'] },
   ...MODULES.flatMap((m) => [
     { name: `${m.name} staff`, description: `Creates and edits in ${m.name}. Reads the rest.`, grants: { ...base(), [m.key]: 'VCEP' }, caps: ['raise'] },
     { name: `${m.name} manager`, description: `Creates, edits, approves and exports in ${m.name}. Reads the rest.`, grants: { ...base(), [m.key]: 'VCEAXP' }, caps: m.key === 'qa' ? ['raise', 'audit', 'settings'] : ['raise'] },

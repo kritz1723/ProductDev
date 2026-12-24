@@ -64,7 +64,7 @@ Examples of what the system refuses:
 
 | Path | Content |
 |---|---|
-| `modules/` | Departments in their own folder: fields and steps, rules, addresses, printing, calculations and screens. Design and Development is the first |
+| `modules/` | Departments in their own folder: fields and steps, rules, addresses, printing, calculations and screens. Design and Development and QMS are done, the others follow |
 | `server/modules/` | The other departments, one file each, until they are built out |
 | `server/rules.js` | Cross-department rules: what blocks a step, what follows from it |
 | `server/engine.js` | Permissions, workflow, signatures, audit trail, stock ledger |

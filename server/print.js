@@ -5,6 +5,7 @@ import { TYPES } from './modules/index.js';
 import { HttpError } from './util.js';
 import * as rep from './reports.js';
 import { designFiles } from '../modules/design/print.js';
+import { qmsFiles } from '../modules/qms/print.js';
 import { MissingGlyphs } from '../shared/pdf.js';
 import { csv, xlsx, zip } from '../shared/zip.js';
 import { recordPdf, recordSheets, registerRows, reportRows, tablePdf } from '../shared/export.js';
@@ -43,6 +44,7 @@ export function makePrinter(e) {
     },
     report(user, name, body = {}) {
       const format = body.format ?? 'pdf', job = /^(trace|risks|file)_(\d+)$/.exec(name); if (job) return design(user, job[1], job[2], format, body);
+      const own = /^qms_(documents|capas|audits)$|^(case)_(\d+)$/.exec(name); if (own) return qms(user, own[1] ?? own[2], own[3], format, body);
       const sees = (...types) => types.every((x) => e.can(user, x, format === 'pdf' ? 'P' : 'X'));
       const source = { clauses: () => rep.clauseMatrix(e, user), skills: () => rep.skillMatrix(e), roles: () => e.rbac.list() }[name]; if (!source) throw new HttpError(404, 'Unknown report.');
       need(format, true, true); if (name === 'skills' && !sees('employee', 'training', 'course') || name === 'clauses' && !sees('document') || name === 'roles' && !user.admin) throw new HttpError(403, 'Your role does not allow this report.');
@@ -55,6 +57,6 @@ export function makePrinter(e) {
       return { name: `${safe(table.title)} ${new Date().toISOString().slice(0, 10)}.${format}`, type: MIME[format], data };
     },
   };
-  const design = designFiles(e, { ctx, need, out: api.out, options, safe, orBrowser, pdfAssets, MIME });
+  const kit = { ctx, need, out: api.out, options, safe, orBrowser, pdfAssets, MIME }, design = designFiles(e, kit), qms = qmsFiles(e, kit);
   return api;
 }
