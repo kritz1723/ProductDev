@@ -4,6 +4,7 @@ import { deflateRawSync, deflateSync } from 'node:zlib';
 import { TYPES } from './modules/index.js';
 import { HttpError } from './util.js';
 import * as rep from './reports.js';
+import { designFiles } from '../modules/design/print.js';
 import { MissingGlyphs } from '../shared/pdf.js';
 import { csv, xlsx, zip } from '../shared/zip.js';
 import { recordPdf, recordSheets, registerRows, reportRows, tablePdf } from '../shared/export.js';
@@ -21,7 +22,7 @@ export function makePrinter(e) {
     if (!MIME[format]) throw new HttpError(422, 'Unknown file format.');
     if (format === 'pdf' ? !print && !download : !download) throw new HttpError(403, format === 'pdf' ? 'Your role does not allow printing this.' : 'Your role does not allow downloading this data.');
   };
-  return {
+  const api = {
     record(user, id, body = {}) {
       const v = e.view(user, id), r = v.record, t = TYPES[r.type], format = body.format ?? 'pdf', c = ctx(v.refs), at = new Date().toISOString(); need(format, v.canPrint, v.canExport);
       if (format === 'csv') throw new HttpError(422, 'Unknown file format.');
@@ -41,7 +42,8 @@ export function makePrinter(e) {
       return this.out(user, format, { title: t.name, note: [t.desc, body.status && `Status: ${t.flow.states[body.status]?.label}`, body.q && `Filter: ${body.q}`].filter(Boolean).join('  ·  '), rows }, body, c, type);
     },
     report(user, name, body = {}) {
-      const format = body.format ?? 'pdf', sees = (...types) => types.every((x) => e.can(user, x, format === 'pdf' ? 'P' : 'X'));
+      const format = body.format ?? 'pdf', job = /^(trace|risks|file)_(\d+)$/.exec(name); if (job) return design(user, job[1], job[2], format, body);
+      const sees = (...types) => types.every((x) => e.can(user, x, format === 'pdf' ? 'P' : 'X'));
       const source = { clauses: () => rep.clauseMatrix(e, user), skills: () => rep.skillMatrix(e), roles: () => e.rbac.list() }[name]; if (!source) throw new HttpError(404, 'Unknown report.');
       need(format, true, true); if (name === 'skills' && !sees('employee', 'training', 'course') || name === 'clauses' && !sees('document') || name === 'roles' && !user.admin) throw new HttpError(403, 'Your role does not allow this report.');
       return this.out(user, format, reportRows(name, source(), rep.modulesFor(user)), body, ctx({}), name);
@@ -53,4 +55,6 @@ export function makePrinter(e) {
       return { name: `${safe(table.title)} ${new Date().toISOString().slice(0, 10)}.${format}`, type: MIME[format], data };
     },
   };
+  const design = designFiles(e, { ctx, need, out: api.out, options, safe, orBrowser, pdfAssets, MIME });
+  return api;
 }

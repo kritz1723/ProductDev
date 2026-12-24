@@ -38,4 +38,4 @@ Software does not make a company compliant, and this software is not certified. 
 - Someone with direct access to the database file could rebuild the whole audit chain. Restrict that access and store the latest chain hash from the integrity check elsewhere.
 - Accounts covers invoices, bills, payments, credits and budgets. It is not a general ledger or tax system.
 - Nonconforming part-quantities are handled on the whole lot: the full lot is held until the case is closed.
-- Changing `server/modules/` changes validated software, so use change control.
+- Changing `modules/` or `server/modules/` changes validated software, so use change control.

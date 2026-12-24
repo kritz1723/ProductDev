@@ -65,6 +65,8 @@ export function makeRbac(db, audit) {
     },
   };
   if (!db.get('SELECT 1 x FROM roles')) db.tx(() => { for (const r of STARTER_ROLES) api.save(null, 0, r); });
+  // The department was renamed; starter roles follow unless someone already uses the new name.
+  for (const r of roles()) { const m = /^R&D \/ Design & Development (staff|manager)$/.exec(r.name); if (m && !byName(`Design and Development ${m[1]}`)) api.save(null, r.id, { ...r, name: `Design and Development ${m[1]}`, description: r.description.replace('R&D / Design & Development', 'Design and Development') }); }
   // Databases from before roles existed stored {department: level} on each user.
   for (const u of db.all('SELECT id, roles FROM users')) {
     const old = JSON.parse(u.roles); if (Array.isArray(old)) continue;

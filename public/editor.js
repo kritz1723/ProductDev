@@ -111,7 +111,7 @@ export async function readWorkbook(buf) {
   }
   if (!sheets.length) throw new Error('This workbook has no data.'); return sheets;
 }
-async function readTables(file) {
+export async function readTables(file) {
   if (file.size > 15e6) throw new Error('Files up to 15 MB can be imported.');
   if (/\.xlsx$/i.test(file.name)) return readWorkbook(await file.arrayBuffer()); if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error('Choose an .xlsx or .csv file. Save older .xls files as .xlsx first.');
   const text = (await file.text()).replace(/^\ufeff/, ''), first = text.split('\n')[0], sep = ['\t', ';', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0], rows = parseDelimited(text, sep); if (rows.length > LIMITS.rows || rows[0].length > LIMITS.cols) throw new Error(`A table can hold ${LIMITS.rows} rows and ${LIMITS.cols} columns.`);

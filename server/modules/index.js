@@ -1,5 +1,5 @@
 import management from './management.js'; import hr from './hr.js'; import marketing from './marketing.js'; import commercial from './commercial.js';
-import rnd from './rnd.js'; import regulatory from './regulatory.js'; import purchase from './purchase.js'; import stores from './stores.js';
+import rnd from '../../modules/design/definition.js'; import regulatory from './regulatory.js'; import purchase from './purchase.js'; import stores from './stores.js';
 import production from './production.js'; import qc from './qc.js'; import qms from './qms.js'; import maintenance from './maintenance.js'; import service from './service.js';
 import accounts from './accounts.js'; import tendering from './tendering.js'; import application from './application.js'; import clinical from './clinical.js'; import it from './it.js'; import ehs from './ehs.js';
 import { CLAUSES } from '../clauses.js';
@@ -24,6 +24,7 @@ for (const m of MODULES) for (const [id, t] of Object.entries(m.types)) {
   if (TYPES[id]) throw new Error(`Duplicate type ${id}`);
   TYPES[id] = t; t.id = id; t.dept = m.key; t.fields = {}; t.titleT ??= '{title}';
   const seen = (f) => { if (typeof f.options === 'string') f.options = LISTS[f.options]; f.cols?.forEach(seen); };
+  for (const k of Object.keys(t.sections)) t.sections[k] = t.sections[k].map((f) => ({ ...f })); // a field object may be shared between types
   for (const [section, fields] of Object.entries(t.sections)) for (const f of fields) {
     if (t.fields[f.key]) throw new Error(`Duplicate field ${id}.${f.key}`);
     seen(f); f.section = section; t.fields[f.key] = f;

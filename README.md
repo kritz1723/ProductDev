@@ -1,6 +1,6 @@
 # MedQMS
 
-An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 115 functions, and what one department signs controls what the next can do.
+An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 124 functions, and what one department signs controls what the next can do.
 
 It needs Node.js 22.13 or later and has no other dependencies.
 
@@ -56,7 +56,8 @@ Examples of what the system refuses:
 
 | Path | Content |
 |---|---|
-| `server/modules/` | One file per department: fields, steps, roles, clauses |
+| `modules/` | Departments in their own folder: fields and steps, rules, addresses, printing, calculations and screens. Design and Development is the first |
+| `server/modules/` | The other departments, one file each, until they are built out |
 | `server/rules.js` | Cross-department rules: what blocks a step, what follows from it |
 | `server/engine.js` | Permissions, workflow, signatures, audit trail, stock ledger |
 | `server/reports.js` | Traceability, indicators, matrices |

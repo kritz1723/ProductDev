@@ -13,6 +13,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const STATIC = { '/': 'public/index.html' };
 for (const f of ['app.js', 'ui.js', 'editor.js', 'admin.js', 'qms.js', 'style.css', 'fonts/inter.woff2', 'fonts/inter-ext.woff2']) STATIC[`/${f}`] = `public/${f}`;
 for (const f of ['sheet', 'zip', 'pdf', 'export', 'settings', 'access']) STATIC[`/shared/${f}.js`] = `shared/${f}.js`;
+// Only the browser half of a department module is served.
+for (const f of ['design/logic', 'design/screen']) STATIC[`/modules/${f}.js`] = `modules/${f}.js`;
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
 const JSON_LIMIT = 4e6, FILE_LIMIT = 25e6;
 

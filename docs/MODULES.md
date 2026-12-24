@@ -113,23 +113,32 @@ Billing, payables with three-way match, budgets and the cost of quality.
 | Department budget | 6.1 | Resources provided to run and improve the QMS. | Draft → In review → Approved |
 | Cost of quality | 8.4, 8.5.1 | Prevention, appraisal, internal and external failure costs. | Draft → Completed |
 
-## R&D / Design & Development
+## Design and Development
 
 Stage-gated design control from user need to design transfer.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
 | Design project | 7.3.1, 7.3.2, 7.3.10, 7.1 | Plan and phase gates. The record page is the live design history file and trace matrix. | 1 Planning → 2 Inputs → 3 Outputs → 4 Verification → 5 Validation → 6 Transfer → Transferred |
+| Design task | 7.3.2 | Who does what by when. Tasks appear on the project timeline and in each person's work list. | Planned → In progress → Done |
+| Concept selection | 7.3.2, 7.3.3 | Up to three concepts scored against weighted criteria, with the reason for the choice. | Draft → In review → Approved |
+| Risk management plan | 7.1 | Scope, scales and acceptance criteria, agreed before analysis starts (ISO 14971). | Draft → In review → Approved |
 | User need | 7.2.1, 7.3.3 | What users need, validated at the end of the project. | Draft → In review → Approved |
 | Design input | 7.3.3 | Functional, performance, usability, safety and regulatory requirements that can be verified. | Draft → In review → Approved |
 | Design output | 7.3.4, 4.2.3 | Drawings, specifications, software and labelling that satisfy inputs. | Draft → In review → Approved |
-| Risk (ISO 14971 / FMEA) | 7.1, 7.3.3 | Hazard analysis with severity × probability matrix, controls and residual risk. | Draft → In review → Approved |
+| Software file (IEC 62304) | 7.3.4, 7.3.6 | Safety class, third-party software, known anomalies and cybersecurity for one release. | Draft → In review → Approved |
+| Usability file (IEC 62366-1) | 7.3.3, 7.3.7 | Who uses the device, critical use scenarios, and each evaluation round. | Draft → In review → Approved |
+| Prototype build | 7.3.6, 7.3.7 | What was built, from which design revisions, and what was learned. | Draft → Completed |
+| Risk (ISO 14971) | 7.1, 7.3.3 | Hazard analysis with severity × probability matrix, controls and residual risk. | Draft → In review → Approved |
+| FMEA worksheet | 7.1, 7.3.3 | Failure modes in one table. RPN = severity × occurrence × detection, calculated for you. | Draft → In review → Approved |
+| Risk management report | 7.1 | Confirms the plan was carried out and the overall residual risk is acceptable. | Draft → In review → Approved |
 | Design review | 7.3.5 | Formal review at each phase, with an independent reviewer. | Draft → In review → Approved |
-| Design verification | 7.3.6 | Outputs meet inputs: method, acceptance criteria, sample size rationale and result. | In progress → Awaiting verification → Verified |
-| Design validation | 7.3.7 | Device meets user needs: clinical, usability or simulated use on representative product. | In progress → Awaiting verification → Verified |
+| Design verification | 7.3.6 | Outputs meet inputs: method, acceptance criteria, sample size rationale and result. | Protocol → Protocol in review → Testing → Results in review → Verified |
+| Design validation | 7.3.7 | Device meets user needs: clinical, usability or simulated use on representative product. | Protocol → Protocol in review → Testing → Results in review → Verified |
+| Design issue | 7.3.6, 7.3.7 | Faults found while designing. Open critical and major issues stop a phase gate. A failed test opens one. | Open → Fix to check → Closed → Accepted |
 | Design transfer | 7.3.8 | Confirms outputs are suitable for manufacturing before they become production specifications. | Draft → In review → Transferred |
-| Design change | 7.3.9 | Impact on function, safety, regulatory status, stock and delivered product. | Draft → In review → Approved |
 | Device master record (BOM & route) | 4.2.3, 7.3.4, 7.5.1 | Components, manufacturing route and required skills. Drives work orders. | Draft → In review → Approved |
+| Design change | 7.3.9 | Impact on function, safety, regulatory status, stock and delivered product. | Draft → In review → Approved |
 
 ## Clinical Affairs
 
@@ -276,17 +285,17 @@ Safe work, waste and environmental duties that protect people and product.
 | 6.3 | Infrastructure | Equipment & instrument, Maintenance order, Facility & utility, IT system register, Backup restore test, Safety inspection & drill |
 | 6.4.1 | Work environment | Personnel health & hygiene, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
 | 6.4.2 | Contamination control | Personnel health & hygiene, Line clearance & cleanliness, Environment monitoring, Facility & utility, Returned product (RMA), Waste disposal |
-| 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk (ISO 14971 / FMEA), Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
+| 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk management plan, Risk (ISO 14971), FMEA worksheet, Risk management report, Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
 | 7.2.1 | Determination of product requirements | Medical device file, Regulation & standard, Regulatory submission, Market & user research, Product brief, Customer, Price list, Enquiry & quotation, Sales order & contract review, Tender, User need, Product demonstration, User training |
 | 7.2.2 | Review of product requirements | Market authorisation, Sales order & contract review, Tender, Tender / rate contract |
 | 7.2.3 | Customer communication | Complaint, Promotional material & claims, Customer feedback, Campaign & event, Customer, Opportunity (CRM), Enquiry & quotation, Distributor agreement, Product demonstration, User training, Application query, Application note |
 | 7.3.1 | Design and development – general | Design project |
-| 7.3.2 | Design and development planning | Design project |
-| 7.3.3 | Design inputs | User need, Design input, Risk (ISO 14971 / FMEA), Device cybersecurity file |
-| 7.3.4 | Design outputs | Design output, Device master record (BOM & route) |
+| 7.3.2 | Design and development planning | Design project, Design task, Concept selection |
+| 7.3.3 | Design inputs | Concept selection, User need, Design input, Usability file (IEC 62366-1), Risk (ISO 14971), FMEA worksheet, Device cybersecurity file |
+| 7.3.4 | Design outputs | Design output, Software file (IEC 62304), Device master record (BOM & route) |
 | 7.3.5 | Design review | Design review |
-| 7.3.6 | Design verification | Design verification |
-| 7.3.7 | Design validation | Design validation, Clinical evaluation, Clinical investigation, Literature search |
+| 7.3.6 | Design verification | Software file (IEC 62304), Prototype build, Design verification, Design issue |
+| 7.3.7 | Design validation | Usability file (IEC 62366-1), Prototype build, Design validation, Design issue, Clinical evaluation, Clinical investigation, Literature search |
 | 7.3.8 | Design transfer | Design transfer |
 | 7.3.9 | Control of design changes | Change control, Regulatory submission, Design change |
 | 7.3.10 | Design and development files | Design project |

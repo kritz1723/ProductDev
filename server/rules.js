@@ -2,7 +2,9 @@
 import { toBlocks } from '../shared/sheet.js';
 import { addDays, addMonths, sum, round, empty } from './util.js';
 import { samplingPlan } from './sampling.js';
-import { mgmtInputs, analysisInputs, traceForward, RISK_HIGH } from './reports.js';
+import { mgmtInputs, analysisInputs, traceForward } from './reports.js';
+// Departments that already live in their own folder bring their own rules.
+import * as design from '../modules/design/rules.js';
 
 const yes = (v) => v === 'Yes';
 const past = (d, on) => !!d && d < on;
@@ -59,29 +61,6 @@ const assignTraining = (c, emp, d) => {
   if (!dup) c.create('training', { employee: emp, due: addDays(c.today, 30), ...d });
 };
 
-/* ---------- design control ---------- */
-export function designStatus(c, id) {
-  const of = (type) => c.pointing(id, type, 'project').filter((r) => !['void', 'superseded', 'obsolete'].includes(r.status));
-  const ok = (r) => ['approved', 'completed'].includes(r.status), d = { needs: of('user_need'), inputs: of('design_input'), outputs: of('design_output'), verifications: of('verification'), validations: of('validation'), risks: of('risk'), reviews: of('design_review'), transfers: of('design_transfer') };
-  const hit = (list, field, x) => list.filter((r) => ok(r) && (r.data[field] ?? []).includes(x.id));
-  const passed = (list, field, x) => { const h = hit(list, field, x); return h.length > 0 && h.at(-1).data.outcome === 'Pass'; };
-  const trace = d.inputs.map((i) => ({ input: i.id, needs: i.data.needs ?? [], outputs: hit(d.outputs, 'inputs', i).map((r) => r.id), verifications: hit(d.verifications, 'inputs', i).map((r) => r.id), verified: passed(d.verifications, 'inputs', i) }));
-  const needTrace = d.needs.map((n) => ({ need: n.id, inputs: d.inputs.filter((i) => (i.data.needs ?? []).includes(n.id)).map((r) => r.id), validations: hit(d.validations, 'needs', n).map((r) => r.id), validated: passed(d.validations, 'needs', n) }));
-  const label = (x) => `${c.get(x).number} "${c.get(x).title}"`;
-  const reviewed = (phase) => { const r = d.reviews.filter((x) => x.data.phase === phase && ok(x)).at(-1); return !!r && r.data.decision !== 'Repeat review' && (r.data.issues ?? []).every((i) => i.closed === 'Yes'); };
-  const drafts = (list) => list.filter((r) => !ok(r)).map((r) => `${r.number} is not approved yet`);
-  const review = (phase) => (reviewed(phase) ? [] : [`${phase} design review must be approved with all issues closed`]);
-  const gates = {
-    planning: () => review('Planning'),
-    inputs: () => [...(d.needs.length ? [] : ['At least one user need is needed']), ...(d.inputs.length ? [] : ['At least one design input is needed']), ...drafts(d.needs), ...drafts(d.inputs), ...needTrace.filter((n) => !n.inputs.length).map((n) => `User need ${label(n.need)} has no design input`), ...(d.risks.length ? [] : ['Risk analysis has not started']), ...review('Inputs')],
-    outputs: () => [...drafts(d.inputs), ...drafts(d.outputs), ...trace.filter((t) => !t.outputs.length).map((t) => `Design input ${label(t.input)} has no approved output`), ...review('Outputs')],
-    verification: () => [...drafts(d.inputs), ...drafts(d.outputs), ...trace.filter((t) => !t.outputs.length).map((t) => `Design input ${label(t.input)} has no approved output`), ...trace.filter((t) => !t.verified).map((t) => `Design input ${label(t.input)} has no passed verification`), ...review('Verification')],
-    validation: () => [...gates.verification().filter((m) => !m.includes('review')), ...needTrace.filter((t) => !t.validated).map((t) => `User need ${label(t.need)} has no passed validation`), ...drafts(d.risks), ...review('Validation')],
-    transfer: () => [...(d.transfers.some(ok) ? [] : ['Design transfer record must be approved']), ...review('Transfer')],
-  };
-  return { ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.map((r) => r.id)])), trace, needTrace, gate: (s) => gates[s]?.() ?? [] };
-}
-
 /* ---------- derived fields ---------- */
 const money = (d) => { d.net = round(sum(d.lines ?? [], (l) => l.qty * l.price)); d.total = Math.round(d.net * (1 + (d.tax ?? 0) / 100) * 100) / 100; };
 const total = (d) => { d.total = sum(d.lines ?? [], (l) => l.amount); };
@@ -89,7 +68,7 @@ const set = (d, k, v) => { if (Number.isFinite(v)) d[k] = round(v); else delete 
 export const derive = {
   invoice: money, supplier_bill: money, expense: total, budget: total,
   cost_of_quality(d) { d.total = sum(['prevention', 'appraisal', 'internal', 'external'], (k) => d[k]); set(d, 'pct', d.sales ? Math.round(d.total / d.sales * 10000) / 100 : NaN); },
-  risk(d) { set(d, 'score', d.severity * d.probability); set(d, 'rpn', d.severity * d.probability * d.detection); set(d, 'r_score', d.r_severity * d.r_probability); },
+  ...design.derive,
   supplier_eval(d) { set(d, 'total', d.quality * 0.5 + d.delivery * 0.3 + d.service * 0.2); },
   inspection(d) {
     for (const t of d.tests ?? []) if (t.measured !== undefined && (t.min !== undefined || t.max !== undefined)) {
@@ -103,9 +82,9 @@ export const derive = {
 const need = (test, msg) => (c, r, fail) => { if (!test(r.data, c, r)) fail(msg); };
 const allYes = (keys) => (c, r, fail) => { for (const k of keys) if (r.data[k] === 'No') fail(`A check is answered "No": resolve it first (${k.replace(/^[a-z]_/, '')})`); };
 const refsApproved = (keys) => (c, r, fail) => { for (const k of keys) for (const id of r.data[k] ?? []) { const x = c.get(id); if (x.status !== 'approved') fail(`${x.number} must be approved and current`); } };
-const gate = (c, r, fail) => designStatus(c, r.id).gate(r.status).forEach(fail);
 
 export const guards = {
+  ...design.guards,
   // Management, HR
   'training.deliver': (c, r, fail) => {
     if (!r.data.course && !r.data.document) fail('Choose a course or a document');
@@ -157,25 +136,6 @@ export const guards = {
     }
   },
   // Design
-  'design_project.to_inputs': gate, 'design_project.to_outputs': gate, 'design_project.to_verification': gate, 'design_project.to_validation': gate, 'design_project.to_transfer': gate, 'design_project.close': gate,
-  'design_output.submit': refsApproved(['inputs']), 'verification.submit': refsApproved(['inputs', 'outputs']), 'validation.submit': refsApproved(['needs']),
-  'design_input.submit': refsApproved(['needs']),
-  'design_review.submit': (c, r, fail) => {
-    const p = c.get(r.data.project), ind = c.get(r.data.independent);
-    if ((p.data.team ?? []).some((t) => t.employee === r.data.independent) || (ind.data.user && ind.data.user === p.data.owner)) fail('The independent reviewer is on the project team');
-  },
-  'risk.submit': (c, r, fail) => { if (r.data.r_score > r.data.score) fail('Residual risk is higher than the initial risk'); if (r.data.r_score >= RISK_HIGH && !r.data.benefit_risk) fail('Residual risk is high: a benefit-risk justification is needed'); if (yes(r.data.new_risks) && !r.data.benefit_risk) fail('Say which risk record covers the new risk (benefit-risk field)'); },
-  'risk.approve': (c, r, fail) => { for (const v of r.data.verified_by ?? []) if (c.get(v).data.outcome === 'Fail') fail(`${c.get(v).number} failed, so the control is not proven`); },
-  'design_transfer.submit': (c, r, fail) => { allYes(['c_outputs', 'c_capability', 'c_process', 'c_suppliers', 'c_training', 'c_inspection', 'c_service'])(c, r, fail); if (c.get(r.data.project).status !== 'transfer') fail('The project has not reached the transfer phase'); },
-  'design_change.submit': (c, r, fail) => { if ((yes(r.data.verify) || yes(r.data.validate)) && empty(r.data.evidence)) fail('Verification or validation evidence is needed'); for (const e of r.data.evidence ?? []) if (c.get(e).status !== 'completed' || c.get(e).data.outcome !== 'Pass') fail(`${c.get(e).number} is not completed with a pass`); },
-  'bom.submit': (c, r, fail) => {
-    if (r.data.components.some((x) => x.item === r.data.item)) fail('An item cannot contain itself');
-    if (r.data.purpose === 'Commercial') {
-      if (!r.data.transfer && !r.data.legacy) fail('Link the approved design transfer, or justify a legacy product');
-      const it = c.get(r.data.item);
-      if (it.data.kind === 'Finished device' && !(it.data.device && c.current(it.data.device))) fail('The medical device file must be approved');
-    }
-  },
   // Regulatory, clinical
   'registration.activate': (c, r, fail) => { if (past(r.data.expires, c.today)) fail('The certificate has expired'); if (!c.current(r.data.device)) fail('The medical device file must be approved'); },
   'recall.close': (c, r, fail) => { for (const x of r.data.consignees) { const n = c.get(x.customer).title; if (!x.notified || !x.acknowledged) fail(`${n} has not been notified and acknowledged`); if ((x.accounted ?? 0) < x.qty) fail(`${n}: ${x.qty - (x.accounted ?? 0)} units not accounted for`); } },
@@ -303,6 +263,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
+  ...design.effects,
   'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
@@ -390,6 +351,7 @@ const DOC_TEMPLATES = {
   'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
 };
 export const tools = {
+  ...design.tools,
   'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),
   'data_analysis.analyse': (c) => analysisInputs(c),

@@ -59,6 +59,22 @@ export const flows = {
       transitions: [tr('complete', label, 'draft', 'completed', { by, needs, sign: meaning }), VOID],
     };
   },
+  /** Protocol approved first, then tested, then verified. Acceptance criteria cannot move after results are known. */
+  tested({ needs = [], by = ['manager'] } = {}) {
+    return {
+      initial: 'draft',
+      states: { draft: st('Protocol', 'open', ['Plan']), protocol: st('Protocol in review', 'open'), testing: st('Testing', 'open', ['Result']), review: st('Results in review', 'open'), completed: st('Verified', 'done'), void: voidState },
+      transitions: [
+        tr('submit_protocol', 'Submit protocol', 'draft', 'protocol'),
+        tr('return_protocol', 'Return protocol', 'protocol', 'draft', { by, comment: true }),
+        tr('approve_protocol', 'Approve protocol', 'protocol', 'testing', { by, sign: 'Protocol approval', independent: true }),
+        tr('amend', 'Amend protocol', 'testing', 'draft', { comment: true }),
+        tr('submit', 'Submit results', 'testing', 'review', { needs, sign: 'Performed by' }),
+        tr('return', 'Return results', 'review', 'testing', { by, comment: true }),
+        tr('verify', 'Verify', 'review', 'completed', { by, sign: 'Verified by', independent: true }), VOID,
+      ],
+    };
+  },
   /** Activity performed, then verified by someone else. */
   verified({ needs = [], by = ['manager'], verifyNeeds = [] } = {}) {
     return {

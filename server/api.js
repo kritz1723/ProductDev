@@ -1,6 +1,6 @@
 import { HttpError } from './util.js';
 import { meta } from './modules/index.js';
-import { designStatus } from './rules.js';
+import * as design from '../modules/design/api.js';
 import { samplingPlan, capability, AQLS } from './sampling.js';
 import * as rep from './reports.js';
 import { ACTIONS, CAPS } from './rbac.js';
@@ -15,6 +15,7 @@ export const routes = [
   ['GET', '/api/meta', ({ e, user }) => ({ modules: meta().map((m) => ({ ...m, types: m.types.filter((t) => e.canRead(user, t.id) || e.canCreate(user, t.id)).map((t) => ({ ...t, canCreate: e.canCreate(user, t.id) })) })).filter((m) => m.types.length), settings: e.settings.get(), actions: ACTIONS, caps: CAPS, users: e.auth.list().map(({ id, name, active }) => ({ id, name, active })), me: user, aqls: AQLS, allModules: rep.modulesFor({ admin: true }) })],
   ['GET', '/api/home', ({ e, user }) => ({ work: rep.workList(e, user), kpis: rep.kpis(e).filter((k) => e.canRead(user, k.type)), counts: rep.moduleCounts(e, user), nc: e.canRead(user, 'nc') ? rep.pareto(e, 'nc', 'category') : null, complaints: e.canRead(user, 'complaint') ? rep.monthly(e, 'complaint', 'received') : null })],
   ['GET', '/api/qms', ({ e, user }) => { ['nc', 'capa', 'audit', 'complaint', 'document'].forEach((t) => sees(e, user, t)); return rep.qmsBoard(e, user); }],
+  ...design.routes,
   ['GET', '/api/search', ({ e, user, query }) => e.search(user, query.q)],
   ['GET', '/api/clauses', ({ e, user }) => rep.clauseMatrix(e, user)],
   ['GET', '/api/skills', ({ e, user }) => { ['employee', 'training', 'course'].forEach((t) => sees(e, user, t)); return rep.skillMatrix(e); }],
@@ -24,8 +25,7 @@ export const routes = [
   ['GET', '/api/record/:id', ({ e, user, params }) => {
     const v = e.view(user, params.id), r = v.record, brief = (id) => { const x = e.get(id); v.refs[id] ??= e.brief(user, x); return id; };
     if (r.type === 'design_project') {
-      const { gate, ...d } = designStatus(e, r.id); Object.values(d).flat().forEach((x) => typeof x === 'number' && brief(x));
-      v.design = { ...d, blockers: gate(r.status) };
+      design.extend(e, user, v, brief);
     }
     if (r.type === 'lot') {
       const f = rep.traceForward(e, r.id), walk = (n) => { brief(n.lot); if (n.source) brief(n.source); if (n.supplier) brief(n.supplier); n.item = e.brief(user, e.get(e.get(n.lot).data.item)); n.parts.forEach(walk); return n; };

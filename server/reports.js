@@ -3,7 +3,6 @@ import { sum, round, today, addDays } from './util.js';
 import { MODULES, TYPES } from './modules/index.js';
 import { CLAUSES } from './clauses.js';
 
-export const RISK_HIGH = 10; // severity x probability at or above this needs a benefit-risk justification
 const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 : null);
 const isOpen = (r) => TYPES[r.type].flow.states[r.status].kind === 'open';
 

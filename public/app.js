@@ -1,6 +1,7 @@
 import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, optLab, optVal, outputDialog, recLink, renderBlocks, toast, when } from './ui.js';
 import { blocksInput } from './editor.js';
 import { canSeeBoard, qmsBoard } from './qms.js';
+import { canSeeDesign, designHome, designTools, manyPage, projectPanel, riskMatrix } from './modules/design/screen.js';
 import { designPage, rolePage, rolesPage, usersPage } from './admin.js';
 import { toBlocks } from './shared/sheet.js';
 let M, T, USERS;
@@ -51,7 +52,7 @@ function input(f, data, refs) {
     case 'table': {
       const box = h('div', {}), draw = () => {
         const rows = data[f.key] ??= [];
-        box.replaceChildren(h('div', { cls: rows.length ? '' : 'hide' }, h('table', { cls: 'rows' }, h('thead', {}, h('tr', {}, f.cols.map((c) => h('th', { cls: c.req ? 'reqd' : '' }, c.label)), h('th'))), h('tbody', {}, rows.map((r, i) => h('tr', {}, f.cols.map((c) => h('td', {}, input(c, r, refs))), h('td', {}, h('button', { type: 'button', cls: 'link', 'aria-label': `Remove row ${i + 1}`, onclick: () => { rows.splice(i, 1); S.dirty = true; draw(); } }, 'Remove'))))))), h('button', { type: 'button', onclick: () => { rows.push({}); draw(); } }, 'Add row'));
+        box.replaceChildren(h('div', { cls: !rows.length ? 'hide' : f.cols.length > 7 && !f.cols.some((c) => c.type === 'ref') ? 'scroll' : '' }, h('table', { cls: 'rows' }, h('thead', {}, h('tr', {}, f.cols.map((c) => h('th', { cls: c.req ? 'reqd' : '' }, c.label)), h('th'))), h('tbody', {}, rows.map((r, i) => h('tr', {}, f.cols.map((c) => h('td', { cls: c.sys || c.type === 'number' ? 'n' : ['text', 'area', 'ref'].includes(c.type) ? 'w' : '' }, c.sys ? h('span', { cls: 'soft' }, r[c.key] === undefined ? 'On save' : fmt(r[c.key])) : input(c, r, refs))), h('td', {}, h('button', { type: 'button', cls: 'link', 'aria-label': `Remove row ${i + 1}`, onclick: () => { rows.splice(i, 1); S.dirty = true; draw(); } }, 'Remove'))))))), h('button', { type: 'button', onclick: () => { rows.push({}); draw(); } }, 'Add row'));
       }; draw(); return box;
     }
     default: return h('input', { ...a, value: get() ?? '' });
@@ -77,9 +78,9 @@ async function home() {
 }
 async function department(k) {
   const m = dept(k); if (!m) throw new Error('Unknown department.');
-  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard();
-  return [heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null), board ? await qmsBoard() : null, board ? h('h2', {}, 'Functions') : null,
-    h('div', { cls: 'funcs' }, m.types.map((t) => h('a', { cls: 'func', href: `#t-${t.id}` }, h('strong', {}, t.name), h('p', {}, t.desc), h('div', { cls: 'row' }, h('span', { cls: 'small grow' }, `${counts[t.id]?.total ?? 0} records, ${counts[t.id]?.open ?? 0} open`), t.restricted ? h('span', { cls: 'tag' }, 'Confidential') : null, h('span', { cls: 'tag', title: 'ISO 13485 clauses' }, t.clauses.join(', ') || 'Business')))))];
+  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsBoard : k === 'rnd' && canSeeDesign() ? designHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
+  return [heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null), board ? await board() : null, board ? h('h2', {}, 'Functions') : null,
+    stages.map((stage) => [stage ? h('h3', { cls: 'stage' }, stage) : null, h('div', { cls: 'funcs' }, m.types.filter((t) => t.stage === stage).map((t) => h('a', { cls: 'func', href: `#t-${t.id}` }, h('strong', {}, t.name), h('p', {}, t.desc), h('div', { cls: 'row' }, h('span', { cls: 'small grow' }, `${counts[t.id]?.total ?? 0} ${counts[t.id]?.total === 1 ? 'record' : 'records'}, ${counts[t.id]?.open ?? 0} open`), t.restricted ? h('span', { cls: 'tag' }, 'Confidential') : null, h('span', { cls: 'tag', title: 'ISO 13485 clauses' }, t.clauses.join(', ') || 'Business')))))])];
 }
 const view = {};
 async function listing(id) {
@@ -97,7 +98,7 @@ async function listing(id) {
   await load(); let tm;
   const may = (a) => M.me.can[id]?.includes(a);
   return [h('p', { cls: 'crumb' }, h('a', { href: `#d-${t.dept}` }, dept(t.dept).name)), heading(t.name, [t.desc, ' ', t.clauses.length ? h('span', { cls: 'tag' }, `ISO 13485: ${t.clauses.join(', ')}`) : null],
-    may('P') || may('X') ? btn('print', 'Print or download', () => outputDialog({ kind: 'register', id, title: t.name, print: may('P'), download: may('X'), base: { status: s.status, q: s.q }, landscape: cols.length > 3 })) : null, t.canCreate ? btn('plus', `New ${t.name.toLowerCase()}`, () => go(`new-${id}`), 'main') : null),
+    may('P') || may('X') ? btn('print', 'Print or download', () => outputDialog({ kind: 'register', id, title: t.name, print: may('P'), download: may('X'), base: { status: s.status, q: s.q }, landscape: cols.length > 3 })) : null, t.canCreate ? btn('plus', `New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, () => go(`new-${id}`), 'main') : null),
     h('div', { cls: 'filters' }, h('input', { type: 'search', placeholder: 'Filter by number or title', 'aria-label': 'Filter', value: s.q, oninput: (e) => { clearTimeout(tm); tm = setTimeout(() => { s.q = e.target.value; s.page = 0; load(); }, 200); } }), h('div', { cls: 'seg inline' }, [['Table', false], ['Board', true]].map(([l, v]) => h('label', {}, h('input', { type: 'radio', name: 'lv', checked: s.board === v, onchange: () => { s.board = v; load(); } }), h('span', {}, l))))), box];
 }
 async function creating(id) {
@@ -108,7 +109,7 @@ async function creating(id) {
   // Time limits come from the company defaults and can be changed on the record.
   const limit = { nc: ['due', plus(q.ncDays)], capa: ['due', plus(q.capaDays)], complaint: ['due', plus(q.complaintDays)], document: ['review_by', plus(q.reviewMonths, true)] }[id]; if (limit) init.data[limit[0]] ??= limit[1];
   for (const f of secs.flatMap(([, x]) => x)) if (f.type === 'date' && f.req && ['date', 'received', 'reported', 'detected'].includes(f.key)) init.data[f.key] ??= today;
-  return [h('p', { cls: 'crumb' }, h('a', { href: `#t-${id}` }, t.name)), heading(`New ${t.name.toLowerCase()}`, t.desc), err,
+  return [h('p', { cls: 'crumb' }, h('a', { href: `#t-${id}` }, t.name)), heading(`New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, t.desc), err,
     h('form', { onsubmit: async (ev) => { ev.preventDefault(); try { const r = await api(`/api/records/${id}`, 'POST', { data: init.data }); S.dirty = false; toast(`${r.number} saved`); go(`r-${r.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } } }, secs.map(([k, f]) => formSection(k, f, init.data, init.refs)), h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; go(`t-${id}`); } }, 'Cancel')))];
 }
 async function record(id) {
@@ -125,7 +126,7 @@ async function record(id) {
       ...Object.entries(t.sections).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([s, fs]) => fs.length && (edit.includes(s) || fs.some((f) => !nice(r.data[f.key])))).map(([s, fs]) => h('section', { cls: 'cardbox' }, h('h2', {}, pages.length ? `${s} details` : s), h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs))))))));
   };
   const editing = () => {
-    const data = structuredClone(r.data), refs = { ...v.refs };
+    const data = structuredClone(r.data), refs = { ...v.refs }; body.dispatchEvent(new Event('show'));
     body.replaceChildren(h('form', { onsubmit: async (e) => { e.preventDefault(); const out = {}; for (const s of edit) for (const f of t.sections[s]) if (!f.sys) out[f.key] = data[f.key] ?? null; await act(() => api(`/api/record/${r.id}`, 'PUT', { data: out, version: r.version }), 'Saved'); } }, edit.map((s) => formSection(s, t.sections[s], data, refs, needs)), h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; err.replaceChildren(); read(); bar.classList.remove('hide'); } }, 'Cancel'))));
     bar.classList.add('hide');
   };
@@ -143,9 +144,9 @@ async function record(id) {
     h('div', { cls: 'head', style: 'margin-bottom:12px' }, h('div', {}, h('h1', {}, r.title), h('p', { cls: 'soft', style: 'margin:6px 0 0' }, `${r.number}, revision ${r.rev} `, badge(r.type, r.status)))),
     h('ol', { cls: 'steps' }, path.map(([, s], i) => h('li', { cls: i === at ? 'now' : i < at ? 'was' : '', 'aria-current': i === at ? 'step' : null }, s.label))), err, bar,
     blocked ? h('p', { cls: 'small soft' }, `"${blocked.label}" is waiting: ${blocked.blocked}`) : null,
-    h('div', { cls: 'rec' }, h('div', {}, panel(v), body), h('aside', { cls: 'cardbox' },
+    h('div', { cls: 'rec' }, h('div', {}, v.design ? projectPanel(v, body) : [panel(v), body]), h('aside', { cls: 'cardbox' },
       h('h3', {}, 'Signatures'), v.signatures.length ? h('ul', { cls: 'list' }, v.signatures.map((s) => h('li', {}, h('strong', {}, s.user_name), ` · ${s.meaning}`, h('div', { cls: 'small soft' }, when(s.at), s.comment ? `: ${s.comment}` : '')))) : h('p', { cls: 'soft small' }, 'Not signed yet.'),
-      h('h3', {}, 'Linked records'), v.linked.length ? Object.entries(groups).map(([k, rs]) => h('details', { open: rs.length < 6 }, h('summary', {}, `${T[k]?.name ?? k} (${rs.length})`), h('ul', { cls: 'list' }, rs.map((x) => h('li', {}, recLink(x, 't'), badge(x.type, x.status)))))) : h('p', { cls: 'soft small' }, 'Nothing links here yet.'),
+      h('h3', {}, 'Linked records'), v.linked.length ? Object.entries(groups).map(([k, rs]) => h('details', { open: rs.length < 6 && !v.design }, h('summary', {}, `${T[k]?.name ?? k} (${rs.length})`), h('ul', { cls: 'list' }, rs.map((x) => h('li', {}, recLink(x, 't'), badge(x.type, x.status)))))) : h('p', { cls: 'soft small' }, 'Nothing links here yet.'),
       v.revisions.length > 1 ? [h('h3', {}, 'Revisions'), h('ul', { cls: 'list' }, v.revisions.map((x) => h('li', {}, h('a', { href: `#r-${x.id}` }, `Revision ${x.rev}`), ' ', badge(x.type, x.status))))] : null,
       h('h3', {}, 'Files'), v.attachments.length ? h('ul', { cls: 'list' }, v.attachments.map((a) => h('li', {}, h('a', { href: `/api/file/${a.id}` }, a.name), h('div', { cls: 'small soft' }, `${a.user_name}, ${when(a.at)}`)))) : h('p', { cls: 'soft small' }, 'No files.'), edit.length && !PRE ? h('button', { cls: 'noprint', onclick: () => file.click() }, 'Attach file') : null, file,
       h('h3', {}, 'Audit trail'), h('details', {}, h('summary', {}, `${v.audit.length} ${v.audit.length === 1 ? 'entry' : 'entries'}`), h('ul', { cls: 'list' }, v.audit.map((a) => h('li', {}, h('strong', {}, a.user_name), ` · ${a.action}`, h('div', { cls: 'small soft' }, when(a.at)), a.detail.changes ? Object.entries(a.detail.changes).map(([k, [x, y]]) => { const f = fieldsOf(t).find((q) => q.key === k), s = (z) => (z === null ? 'empty' : typeof z === 'object' ? 'list' : f?.type === 'user' ? USERS[z]?.name : f?.type === 'ref' ? v.refs[z]?.number ?? `#${z}` : String(z).slice(0, 80)); return h('div', { cls: 'small' }, `${f?.label ?? k}: ${s(x)} → ${s(y)}`); }) : null, a.detail.note || a.detail.comment ? h('div', { cls: 'small' }, a.detail.note ?? a.detail.comment) : null)))))),
@@ -154,13 +155,6 @@ async function record(id) {
 /** Live views on key records: design history, genealogy, issued material, supplier card. */
 function panel(v) {
   const L = (id) => (v.refs[id] ? recLink(v.refs[id]) : null), many = (ids) => (ids.length ? ids.map((x, i) => [i ? h('br') : null, L(x)]) : h('span', { cls: 'st bad' }, 'Missing')), ok = (b) => h('span', { cls: `st ${b ? 'done' : 'open'}` }, b ? '✓ Passed' : 'Open');
-  if (v.design) {
-    const d = v.design, live = v.record.status !== 'closed' && v.record.status !== 'cancelled';
-    return [live ? (d.blockers.length ? h('div', { cls: 'note' }, h('strong', {}, 'Before this phase gate can be signed'), h('ul', {}, d.blockers.map((b) => h('li', {}, b)))) : h('div', { cls: 'note good' }, h('strong', {}, 'This phase gate is ready to sign.'))) : null,
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'Trace matrix'), h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['User needs', 'Design input', 'Outputs', 'Verification', 'Verified'].map((x) => h('th', {}, x)))), h('tbody', {}, d.trace.map((x) => h('tr', {}, h('td', {}, many(x.needs)), h('td', {}, L(x.input)), h('td', {}, many(x.outputs)), h('td', {}, many(x.verifications)), h('td', {}, ok(x.verified)))))))),
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'User needs validated'), h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['User need', 'Validation', 'Validated'].map((x) => h('th', {}, x)))), h('tbody', {}, d.needTrace.map((x) => h('tr', {}, h('td', {}, L(x.need)), h('td', {}, many(x.validations)), h('td', {}, ok(x.validated)))))))),
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'Risks and reviews'), h('div', { cls: 'cols' }, h('div', {}, d.risks.map((x) => h('div', {}, L(x)))), h('div', {}, d.reviews.map((x) => h('div', {}, L(x))))))];
-  }
   if (v.trace) {
     const node = (n) => h('li', {}, L(n.lot), ' ', badge('lot', v.refs[n.lot].status), h('div', { cls: 'small soft' }, n.qty ? `${fmt(n.qty)} used · ` : '', n.supplier ? ['Supplier: ', L(n.supplier), ' · '] : null, n.source ? ['From ', L(n.source)] : null), n.parts.length ? h('ul', {}, n.parts.map(node)) : null);
     return [h('section', { cls: 'cardbox' }, h('h2', {}, 'Backward: what is in this lot'), h('div', { cls: 'tree' }, h('ul', {}, node(v.trace.back)))),
@@ -184,13 +178,13 @@ async function toolbox() {
   const calc = async () => { try { const p = await api(`/api/tools/aql?lot=${lot.value}&aql=${aql.value}`); out.replaceChildren(h('p', {}, h('strong', {}, `Inspect ${p.sample}. Accept on ${p.accept}, reject on ${p.reject}.`), h('br'), h('span', { cls: 'soft' }, p.full ? 'The sample equals the whole lot.' : `Code letter ${p.letter}`))); } catch (e) { out.replaceChildren(errBox(e)); } };
   const vals = h('textarea', { id: 'cpk-v' }, '10.02 9.98 10.01 10.05 9.97 10.00 10.03 9.99 10.02 10.01 9.96 10.04'), lo = h('input', { id: 'cpk-l', type: 'number', step: 'any', value: 9.85 }), hi = h('input', { id: 'cpk-u', type: 'number', step: 'any', value: 10.15 }), f3 = (x) => (x === null || x === undefined ? '–' : x.toFixed(3));
   const cap = async () => { try { const c = await api('/api/tools/capability', 'POST', { values: vals.value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(Number.isFinite), lsl: lo.value === '' ? undefined : +lo.value, usl: hi.value === '' ? undefined : +hi.value }); out2.replaceChildren(h('dl', {}, [['Cpk', f3(c.cpk)], ['Cp', f3(c.cp)], ['Ppk', f3(c.ppk)], ['Mean', f3(c.mean)], ['Control limits', `${f3(c.lcl)} to ${f3(c.ucl)}`], ['Points outside limits', c.out]].map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, h('strong', {}, String(x))))))); } catch (e) { out2.replaceChildren(errBox(e)); } };
-  let residual = true; const mx = h('div'), draw = () => mx.replaceChildren(h('div', { cls: 'row', style: 'margin-bottom:10px' }, [['Residual risk', true], ['Initial risk', false]].map(([l, x]) => h('button', { cls: `chip ${residual === x ? 'on' : ''}`, onclick: () => { residual = x; draw(); } }, l))), h('div', { cls: 'matrix' }, [5, 4, 3, 2, 1].map((p) => [h('span', {}, `P${p}`), [1, 2, 3, 4, 5].map((s) => h('div', { cls: s * p >= 10 ? 'c' : s * p >= 5 ? 'b' : 'a' }, risks.filter((r) => (residual ? r.rs : r.s) === s && (residual ? r.rp : r.p) === p).map((r) => h('a', { href: `#r-${r.id}`, title: r.title }, r.number, ' '))))]), h('span'), [1, 2, 3, 4, 5].map((s) => h('span', {}, `S${s}`))), h('p', { cls: 'small soft', style: 'margin-top:8px' }, 'S = severity, P = probability. From S×P 10 a benefit-risk justification is required.'));
-  draw(); calc(); cap();
+  calc(); cap();
   return [h('div', { cls: 'head' }, h('div', {}, h('h1', {}, 'Quality tools'))), h('div', { cls: 'cols' },
     h('section', { cls: 'cardbox' }, h('h2', {}, 'AQL sampling'), h('p', { cls: 'soft small' }, 'Single sampling, normal inspection, general level II, after ISO 2859-1. Confirm against your copy of the standard.'), h('div', { cls: 'form' }, h('div', {}, h('label', { for: 'aql-lot' }, 'Lot size'), lot), h('div', {}, h('label', { for: 'aql-v' }, 'AQL %'), aql)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: calc }, 'Find plan')), out),
     h('section', { cls: 'cardbox' }, h('h2', {}, 'Process capability'), h('label', { for: 'cpk-v', cls: 'lab' }, 'Measurements in time order'), vals, h('div', { cls: 'form', style: 'margin-top:10px' }, h('div', {}, h('label', { for: 'cpk-l' }, 'Lower limit'), lo), h('div', {}, h('label', { for: 'cpk-u' }, 'Upper limit'), hi)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: cap }, 'Calculate')), out2)),
-  h('section', { cls: 'cardbox' }, h('h2', {}, 'Risk matrix, all projects'), mx),
-  h('section', { cls: 'cardbox' }, h('h2', {}, 'Tools built into records'), h('div', { cls: 'funcs' }, [['capa', '5-Why and 6M', 'Root cause analysis inside every CAPA.'], ['risk', 'FMEA', 'Severity, probability, detection and RPN.'], ['supplier_eval', 'Supplier scorecard', 'Quality, delivery and service, weighted.'], ['production_plan', 'MRP', 'Demand exploded into shortages.'], ['supplier_bill', 'Three-way match', 'Order, receipt and bill compared.'], ['test_method', 'Gauge R&R', 'Record of measurement system studies.'], ['market_study', 'Kano', 'Classify what users need.'], ['cost_of_quality', 'Cost of quality', 'Prevention, appraisal and failure costs.']].filter(([k]) => T[k]).map(([k, a, b]) => h('a', { cls: 'func', href: `#t-${k}` }, h('strong', {}, a), h('p', {}, b)))))];
+  h('section', { cls: 'cardbox' }, h('h2', {}, 'Risk matrix, all projects'), riskMatrix(risks)),
+  designTools(),
+  h('section', { cls: 'cardbox' }, h('h2', {}, 'Tools built into records'), h('div', { cls: 'funcs' }, [['capa', '5-Why and 6M', 'Root cause analysis inside every CAPA.'], ['fmea', 'FMEA', 'Failure modes with RPN before and after action.'], ['concept', 'Concept selection', 'Concepts scored against weighted criteria.'], ['supplier_eval', 'Supplier scorecard', 'Quality, delivery and service, weighted.'], ['production_plan', 'MRP', 'Demand exploded into shortages.'], ['supplier_bill', 'Three-way match', 'Order, receipt and bill compared.'], ['test_method', 'Gauge R&R', 'Record of measurement system studies.'], ['market_study', 'Kano', 'Classify what users need.'], ['cost_of_quality', 'Cost of quality', 'Prevention, appraisal and failure costs.']].filter(([k]) => T[k]).map(([k, a, b]) => h('a', { cls: 'func', href: `#t-${k}` }, h('strong', {}, a), h('p', {}, b)))))];
 }
 async function auditPage() {
   const rows = await api('/api/audit'), body = h('tbody'), out = h('div'), line = (a) => h('tr', {}, h('td', { cls: 'nw' }, when(a.at)), h('td', {}, a.user_name), h('td', {}, a.action), h('td', {}, a.record_id ? h('a', { href: `#r-${a.record_id}` }, a.number) : ''), h('td', { cls: 't small soft' }, JSON.stringify(a.detail).slice(0, 220)));
@@ -204,12 +198,12 @@ let seq = 0, at = '';
 async function route() {
   if (S.dirty && !PRE && location.hash !== at && !confirm('Leave without saving? Your changes will be lost.')) { history.replaceState(null, '', at || '#home'); return; }
   S.dirty = false; at = location.hash;
-  const x = location.hash.slice(1) || M.settings.start, n = ++seq, [, k, id] = /^(d|t|r|new|role)-(.+)$/.exec(x) ?? [], main = $('main'); if (!main) return;
+  const x = location.hash.slice(1) || M.settings.start, n = ++seq, [, k, id] = /^(d|t|r|new|role|many)-(.+)$/.exec(x) ?? [], main = $('main'); if (!main) return;
   $('nav').classList.remove('show'); $('#layer').replaceChildren(); $('#tip').className = ''; applyLook();
-  let out; try { out = await (k === 'd' ? department(id) : k === 't' ? listing(id) : k === 'r' ? record(id) : k === 'new' ? creating(id) : k === 'role' ? rolePage(id) : (PAGES[x] ?? home)()); } catch (e) { out = [errBox(e)]; }
+  let out; try { out = await (k === 'd' ? department(id) : k === 't' ? listing(id) : k === 'r' ? record(id) : k === 'new' ? creating(id) : k === 'role' ? rolePage(id) : k === 'many' ? manyPage(id) : (PAGES[x] ?? home)()); } catch (e) { out = [errBox(e)]; }
   if (n !== seq) return;
   S.dirty = false; main.replaceChildren(...[out].flat(9).filter(Boolean)); scrollTo(0, 0);
-  const owner = k === 'd' ? id : k === 't' || k === 'new' ? T[id]?.dept : k === 'r' ? main.dataset.dept : null, here = k === 'role' ? '#roles' : id === 'page' ? '#t-page' : `#${owner ? `d-${owner}` : x}`;
+  const owner = k === 'd' ? id : k === 't' || k === 'new' ? T[id]?.dept : k === 'r' ? main.dataset.dept : k === 'many' ? 'rnd' : null, here = k === 'role' ? '#roles' : id === 'page' ? '#t-page' : `#${owner ? `d-${owner}` : x}`;
   document.querySelectorAll('nav a:not(.logo)').forEach((a) => { const on = a.getAttribute('href') === here; a.classList.toggle('on', on); if (on) { a.setAttribute('aria-current', 'page'); a.closest('details')?.setAttribute('open', ''); } else { a.removeAttribute('aria-current'); if (M.settings.groups === 'auto' && a.closest('details') && !a.closest('details').querySelector('.on')) a.closest('details').removeAttribute('open'); } });
   document.title = `${$('main h1')?.textContent ?? 'MedQMS'} | MedQMS`;
 }
