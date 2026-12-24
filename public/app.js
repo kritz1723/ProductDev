@@ -1,4 +1,4 @@
-import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, optLab, optVal, outputDialog, recLink, renderBlocks, toast, when } from './ui.js';
+import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, crumbs, optLab, optVal, outputDialog, recLink, renderBlocks, toast, when } from './ui.js';
 import { blocksInput } from './editor.js';
 import { canSeeBoard, qmsBoard } from './qms.js';
 import { canSeeDesign, designHome, designTools, manyPage, projectPanel, riskMatrix } from './modules/design/screen.js';
@@ -79,7 +79,7 @@ async function home() {
 async function department(k) {
   const m = dept(k); if (!m) throw new Error('Unknown department.');
   const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsBoard : k === 'rnd' && canSeeDesign() ? designHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
-  return [heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null), board ? await board() : null, board ? h('h2', {}, 'Functions') : null,
+  return [h('p', { cls: 'crumb' }, m.group), heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null), board ? await board() : null, board ? h('h2', {}, 'Functions') : null,
     stages.map((stage) => [stage ? h('h3', { cls: 'stage' }, stage) : null, h('div', { cls: 'funcs' }, m.types.filter((t) => t.stage === stage).map((t) => h('a', { cls: 'func', href: `#t-${t.id}` }, h('strong', {}, t.name), h('p', {}, t.desc), h('div', { cls: 'row' }, h('span', { cls: 'small grow' }, `${counts[t.id]?.total ?? 0} ${counts[t.id]?.total === 1 ? 'record' : 'records'}, ${counts[t.id]?.open ?? 0} open`), t.restricted ? h('span', { cls: 'tag' }, 'Confidential') : null, h('span', { cls: 'tag', title: 'ISO 13485 clauses' }, t.clauses.join(', ') || 'Business')))))])];
 }
 const view = {};
@@ -97,7 +97,7 @@ async function listing(id) {
   };
   await load(); let tm;
   const may = (a) => M.me.can[id]?.includes(a);
-  return [h('p', { cls: 'crumb' }, h('a', { href: `#d-${t.dept}` }, dept(t.dept).name)), heading(t.name, [t.desc, ' ', t.clauses.length ? h('span', { cls: 'tag' }, `ISO 13485: ${t.clauses.join(', ')}`) : null],
+  return [crumbs(t), heading(t.name, [t.desc, ' ', t.clauses.length ? h('span', { cls: 'tag' }, `ISO 13485: ${t.clauses.join(', ')}`) : null],
     may('P') || may('X') ? btn('print', 'Print or download', () => outputDialog({ kind: 'register', id, title: t.name, print: may('P'), download: may('X'), base: { status: s.status, q: s.q }, landscape: cols.length > 3 })) : null, t.canCreate ? btn('plus', `New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, () => go(`new-${id}`), 'main') : null),
     h('div', { cls: 'filters' }, h('input', { type: 'search', placeholder: 'Filter by number or title', 'aria-label': 'Filter', value: s.q, oninput: (e) => { clearTimeout(tm); tm = setTimeout(() => { s.q = e.target.value; s.page = 0; load(); }, 200); } }), h('div', { cls: 'seg inline' }, [['Table', false], ['Board', true]].map(([l, v]) => h('label', {}, h('input', { type: 'radio', name: 'lv', checked: s.board === v, onchange: () => { s.board = v; load(); } }), h('span', {}, l))))), box];
 }
@@ -109,11 +109,11 @@ async function creating(id) {
   // Time limits come from the company defaults and can be changed on the record.
   const limit = { nc: ['due', plus(q.ncDays)], capa: ['due', plus(q.capaDays)], complaint: ['due', plus(q.complaintDays)], document: ['review_by', plus(q.reviewMonths, true)] }[id]; if (limit) init.data[limit[0]] ??= limit[1];
   for (const f of secs.flatMap(([, x]) => x)) if (f.type === 'date' && f.req && ['date', 'received', 'reported', 'detected'].includes(f.key)) init.data[f.key] ??= today;
-  return [h('p', { cls: 'crumb' }, h('a', { href: `#t-${id}` }, t.name)), heading(`New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, t.desc), err,
+  return [crumbs(t, true), heading(`New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, t.desc), err,
     h('form', { onsubmit: async (ev) => { ev.preventDefault(); try { const r = await api(`/api/records/${id}`, 'POST', { data: init.data }); S.dirty = false; toast(`${r.number} saved`); go(`r-${r.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } } }, secs.map(([k, f]) => formSection(k, f, init.data, init.refs)), h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; go(`t-${id}`); } }, 'Cancel')))];
 }
 async function record(id) {
-  const v = await api(`/api/record/${id}`), r = v.record, t = T[r.type]; $('main').dataset.dept = t.dept;
+  const v = await api(`/api/record/${id}`), r = v.record, t = T[r.type]; Object.assign($('main').dataset, { dept: t.dept, type: r.type });
   const edit = v.editable.filter((s) => t.sections[s]?.some((f) => !f.sys)), needs = t.flow.transitions.filter((x) => x.from.includes(r.status) && !/^(void|cancel|return|reject|revise)$/.test(x.action)).flatMap((x) => x.needs);
   const act = async (fn, msg) => { try { const x = await fn(); S.dirty = false; toast(msg); go(`r-${x?.id ?? r.id}`); return x; } catch (e) { err.replaceChildren(errBox(e)); scrollTo(0, 0); } }, err = h('div'), body = h('div');
   const doStep = (a) => {
@@ -140,7 +140,7 @@ async function record(id) {
   const blocked = v.actions.find((a) => a.blocked), groups = Object.groupBy ? Object.groupBy(v.linked, (x) => x.type) : v.linked.reduce((o, x) => ((o[x.type] ??= []).push(x), o), {});
   read();
   const file = h('input', { type: 'file', cls: 'hide', onchange: async () => { const f = file.files[0]; if (!f) return; const x = await fetch(`/api/record/${r.id}/files?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f }); const j = await x.json(); if (x.ok) { toast('File attached'); route(); } else toast(j.error); } });
-  return [h('p', { cls: 'crumb' }, h('a', { href: `#d-${t.dept}` }, dept(t.dept)?.name), ' / ', h('a', { href: `#t-${r.type}` }, t.name)),
+  return [crumbs(t, true),
     h('div', { cls: 'head', style: 'margin-bottom:12px' }, h('div', {}, h('h1', {}, r.title), h('p', { cls: 'soft', style: 'margin:6px 0 0' }, `${r.number}, revision ${r.rev} `, badge(r.type, r.status)))),
     h('ol', { cls: 'steps' }, path.map(([, s], i) => h('li', { cls: i === at ? 'now' : i < at ? 'was' : '', 'aria-current': i === at ? 'step' : null }, s.label))), err, bar,
     blocked ? h('p', { cls: 'small soft' }, `"${blocked.label}" is waiting: ${blocked.blocked}`) : null,
@@ -203,8 +203,8 @@ async function route() {
   let out; try { out = await (k === 'd' ? department(id) : k === 't' ? listing(id) : k === 'r' ? record(id) : k === 'new' ? creating(id) : k === 'role' ? rolePage(id) : k === 'many' ? manyPage(id) : (PAGES[x] ?? home)()); } catch (e) { out = [errBox(e)]; }
   if (n !== seq) return;
   S.dirty = false; main.replaceChildren(...[out].flat(9).filter(Boolean)); scrollTo(0, 0);
-  const owner = k === 'd' ? id : k === 't' || k === 'new' ? T[id]?.dept : k === 'r' ? main.dataset.dept : k === 'many' ? 'rnd' : null, here = k === 'role' ? '#roles' : id === 'page' ? '#t-page' : `#${owner ? `d-${owner}` : x}`;
-  document.querySelectorAll('nav a:not(.logo)').forEach((a) => { const on = a.getAttribute('href') === here; a.classList.toggle('on', on); if (on) { a.setAttribute('aria-current', 'page'); a.closest('details')?.setAttribute('open', ''); } else { a.removeAttribute('aria-current'); if (M.settings.groups === 'auto' && a.closest('details') && !a.closest('details').querySelector('.on')) a.closest('details').removeAttribute('open'); } });
+  const type = k === 't' || k === 'new' ? id : k === 'r' ? main.dataset.type : k === 'many' ? id.replace(/-\d+$/, '') : null, owner = k === 'd' ? id : k === 'r' ? main.dataset.dept : T[type]?.dept;
+  markMenu(k === 'role' ? ['#roles'] : [type && `#t-${type}`, owner && `#d-${owner}`, `#${x}`]);
   document.title = `${$('main h1')?.textContent ?? 'MedQMS'} | MedQMS`;
 }
 async function loadMeta() { M = await api('/api/meta'); T = Object.fromEntries(M.modules.flatMap((m) => m.types.map((t) => [t.id, { ...t, dept: m.key }]))); USERS = Object.fromEntries(M.users.map((u) => [u.id, u])); Object.assign(S, { M, T, USERS }); applyLook(); }
@@ -212,13 +212,29 @@ function password(forced) {
   const o = h('input', { type: 'password', id: 'pw-o', autocomplete: 'current-password' }), n = h('input', { type: 'password', id: 'pw-n', autocomplete: 'new-password' });
   dialog(forced ? 'Choose your own password' : 'Change password', h('div', { cls: 'form' }, h('div', { cls: 'wide' }, h('label', { for: 'pw-o' }, 'Current password'), o), h('div', { cls: 'wide' }, h('label', { for: 'pw-n' }, 'New password, 10 characters or more'), n)), 'Save', async () => { await api('/api/password', 'POST', { old: o.value, next: n.value }); toast('Password changed. Sign in again.'); start(); });
 }
+/* The menu has four levels: section, department, function group, function. */
+const fold = (li, open, by = 'user') => { li.dataset.open = open ? by : ''; $('.tog', li).setAttribute('aria-expanded', String(open)); };
+const toggle = (label) => h('button', { type: 'button', cls: 'tog', 'aria-expanded': 'false', 'aria-label': label, onclick: (e) => { const li = e.currentTarget.closest('li'); fold(li, !li.dataset.open); } }, icon('chevron'));
+function branch(m) {
+  const leaves = (types) => types.map((t) => h('li', {}, h('a', { href: `#t-${t.id}` }, t.name))), stages = [...new Set(m.types.map((t) => t.stage))];
+  return h('li', { cls: 'dep' }, h('div', { cls: 'rowl' }, h('a', { href: `#d-${m.key}` }, icon(m.key), m.name), toggle(`Functions of ${m.name}`)),
+    h('ul', {}, stages.map((stage) => { const types = m.types.filter((t) => t.stage === stage); if (!stage) return leaves(types); const b = toggle(stage); b.removeAttribute('aria-label'); b.prepend(stage); return h('li', { cls: 'grp' }, b, h('ul', {}, leaves(types))); })));
+}
+/** Marks the current page and opens the way to it. Branches the user opened stay open. */
+function markMenu(want) {
+  const links = [...document.querySelectorAll('nav a:not(.logo)')], now = want.map((x) => links.find((a) => a.getAttribute('href') === x)).find(Boolean);
+  links.forEach((a) => { a.classList.toggle('on', a === now); if (a === now) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('nav li').forEach((li) => { const inside = li.contains(now); li.classList.toggle('in', inside); if (!$('.tog', li)) return; if (inside && !li.dataset.open) fold(li, true, 'auto'); else if (!inside && li.dataset.open === 'auto') fold(li, false); });
+  document.querySelectorAll('nav details').forEach((d) => { if (d.contains(now)) d.open = true; else if (M.settings.groups === 'auto') d.open = false; });
+  now?.scrollIntoView({ block: 'nearest' });
+}
 function shell() {
   const drop = h('div', { cls: 'drop hide' }); let t;
   const find = h('input', { type: 'search', id: 'find', placeholder: 'Search any record', 'aria-label': 'Search any record', oninput: () => { clearTimeout(t); t = setTimeout(async () => { const q = find.value.trim(), rs = q.length > 1 ? await api(`/api/search?q=${encodeURIComponent(q)}`) : []; drop.classList.toggle('hide', q.length < 2); drop.replaceChildren(...(rs.length ? rs.map((r) => h('button', { onclick: () => { drop.classList.add('hide'); find.value = ''; go(`r-${r.id}`); } }, `${r.number} ${r.title} `, badge(r.type, r.status))) : [h('p', { cls: 'soft', style: 'padding:10px;margin:0' }, 'Nothing found')])); }, 180); }, onblur: () => setTimeout(() => { if (!drop.contains(document.activeElement)) drop.classList.add('hide'); }, 180) });
   const link = (href, l, ic) => h('a', { href: `#${href}` }, icon(ic), l), groups = [...new Set(M.modules.map((m) => m.group))], mode = () => document.documentElement.style.colorScheme;
   $('#app').replaceChildren(h('a', { cls: 'skip', href: '#', onclick: (e) => { e.preventDefault(); const x = $('main'); x.tabIndex = -1; x.focus(); } }, 'Skip to content'), h('div', { cls: 'shell' }, h('nav', { 'aria-label': 'Main' }, h('a', { cls: 'logo', href: `#${M.settings.start}` }, M.settings.logo ? h('img', { src: M.settings.logo, alt: '' }) : h('span', { cls: 'mark' }, icon('clinical')), h('span', {}, 'MedQMS', h('small', {}, M.settings.company))),
-    link('home', 'Home', 'home'), dept('qa') ? link('d-qa', 'QMS', 'qa') : null, T.page ? link('t-page', 'Pages', 'sheet') : null, link('clauses', 'ISO 13485 coverage', 'clauses'), ['employee', 'training', 'course'].every((x) => M.me.can[x]?.includes('V')) ? link('skills', 'Skill matrix', 'skills') : null, link('tools', 'Quality tools', 'tools'),
-    groups.map((g) => h('details', { open: M.settings.groups === 'open' }, h('summary', {}, g), M.modules.filter((m) => m.group === g && m.key !== 'qa').map((m) => link(`d-${m.key}`, m.name, m.key)))),
+    link('home', 'Home', 'home'), T.page ? link('t-page', 'Pages', 'sheet') : null, link('clauses', 'ISO 13485 coverage', 'clauses'), ['employee', 'training', 'course'].every((x) => M.me.can[x]?.includes('V')) ? link('skills', 'Skill matrix', 'skills') : null, link('tools', 'Quality tools', 'tools'),
+    groups.map((g) => h('details', { open: M.settings.groups === 'open' }, h('summary', {}, g), h('ul', {}, M.modules.filter((m) => m.group === g).sort((a, b) => (b.key === 'qa') - (a.key === 'qa')).map(branch)))),
     h('details', { open: true }, h('summary', {}, 'Settings'), M.me.caps.includes('audit') || M.me.admin ? link('audit', 'Audit trail', 'audit') : null, M.me.admin ? [link('users', 'Users', 'users'), link('roles', 'Roles and permissions', 'role')] : null, link('design', 'Design defaults', 'design'))),
     h('div', { cls: 'body' }, h('div', { cls: 'top' }, iconBtn('menu', 'Menu', () => $('nav').classList.toggle('show'), { cls: 'icon menu' }), h('div', { cls: 'find' }, icon('search'), find, drop), h('span', { cls: 'grow' }), PRE ? PRE.top(async () => { await loadMeta(); shell(); }) : h('span', { cls: 'who' }, h('strong', {}, M.me.name), h('span', { cls: 'small soft' }, M.me.role_names.join(', ') || (M.me.admin ? 'Administrator' : 'No role'))), PRE ? null : [btn('', 'Password', () => password(), 'link'), iconBtn('out', 'Sign out', async () => { S.dirty = false; await api('/api/logout', 'POST'); M = S.M = null; start(); })]), h('main'))));
   route();

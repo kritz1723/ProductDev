@@ -1,5 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
+  stages: { 'Plan and make': ['production_plan', 'work_order', 'line_clearance', 'rework'], 'Process control': ['process_validation', 'sterilization', 'environment'] },
   key: 'production', name: 'Production', purpose: 'Controlled manufacture with a complete device history record.',
   types: {
     work_order: {

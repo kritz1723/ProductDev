@@ -20,6 +20,12 @@ const LISTS = {
 
 /** type id -> definition, with options resolved and a flat field map. */
 export const TYPES = {};
+// A department with many functions sorts them into groups: the third level of the menu.
+for (const m of MODULES) if (m.stages) {
+  const listed = Object.values(m.stages).flat(), all = Object.keys(m.types);
+  if (listed.length !== all.length || new Set(listed).size !== all.length || listed.some((k) => !m.types[k])) throw new Error(`Groups of ${m.key} must list each function once`);
+  m.types = Object.fromEntries(Object.entries(m.stages).flatMap(([stage, keys]) => keys.map((k) => [k, Object.assign(m.types[k], { stage })])));
+}
 for (const m of MODULES) for (const [id, t] of Object.entries(m.types)) {
   if (TYPES[id]) throw new Error(`Duplicate type ${id}`);
   TYPES[id] = t; t.id = id; t.dept = m.key; t.fields = {}; t.titleT ??= '{title}';

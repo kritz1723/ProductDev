@@ -1,5 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
+  stages: { People: ['job', 'recruitment', 'employee', 'health'], Competence: ['course', 'training'] },
   key: 'hr', name: 'Human Resources', purpose: 'Competence, training, awareness and personnel requirements.',
   types: {
     job: {

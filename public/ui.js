@@ -15,7 +15,7 @@ export function h(tag, a, ...kids) {
 const P = {
   home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', sheet: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14', clauses: 'M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 20h16', skills: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 17l2 2 4-4', tools: 'M4 20 14 10M14 4a5 5 0 0 0 6 6l-3 3-6-6z', audit: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4', users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', role: 'M8 14a5 5 0 1 1 4-2l8 0v4h-3v3h-3v-3', design: 'M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3c2 0 3-1 3-3 0-5-4-9-9-9zM8 9h.01M12 7h.01M16 9h.01M7 13h.01',
   management: 'M4 20V9l8-5 8 5v11M9 20v-6h6v6', qa: 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.500-.5z', regulatory: 'M12 4v16M6 20h12M5 8h14M5 8l-2.500 6h5zM19 8l-2.500 6h5z', hr: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7', marketing: 'M4 10v4l11 5V5zM15 9c3 0 4 1 4 3s-1 3-4 3M7 15l1 5h3l-1-4', commercial: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18', tendering: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', accounts: 'M4 6h16v12H4zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M7 9v0M17 15v0', rnd: 'M9 3h6M10 3v6l-6 10a1.500 1.500 0 0 0 1 2h14a1.500 1.500 0 0 0 1-2L14 9V3M7 15h10', clinical: 'M12 21C5 16 3 12 3 9a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3-2 7-9 12zM8 11h2l1.500-2 2 4 1-2h2', purchase: 'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01', stores: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8', production: 'M3 21V9l6 4V9l6 4V4h6v17zM7 17h2M12 17h2M17 17h1', qc: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 15l6 6M7 10l2 2 4-4', maintenance: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.500 5.500l2 2M16.500 16.500l2 2M18.500 5.500l-2 2M7.500 16.500l-2 2', service: 'M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H4zM17 13h3v6h-3zM20 19c0 2-3 2-6 2', application: 'M4 5h16v11H4zM9 20h6M12 16v4M8 11h2l1.500-3 2 5 1-2H17', it: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01', ehs: 'M12 3l10 18H2zM12 10v5M12 18h.01',
-  print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z', down: 'M12 4v11M7 11l5 5 5-5M4 20h16', plus: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', x: 'M6 6l12 12M18 6L6 18', up: 'M6 14l6-6 6 6', dn: 'M6 10l6 6 6-6', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+  chevron: 'M9 6l6 6-6 6', print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z', down: 'M12 4v11M7 11l5 5 5-5M4 20h16', plus: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', x: 'M6 6l12 12M18 6L6 18', up: 'M6 14l6-6 6 6', dn: 'M6 10l6 6 6-6', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
 };
 export function icon(name) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', P[name] ?? P.page); s.append(p); return s; }
 export async function api(path, method = 'GET', body) {
@@ -98,11 +98,13 @@ function printBlob(blob) {
 }
 
 /* ---------- look ---------- */
+/** The way to a page, in the same levels as the menu: section, department, group, function. */
+export const crumbs = (t, inside) => h('p', { cls: 'crumb' }, [dept(t.dept)?.group, h('a', { href: `#d-${t.dept}` }, dept(t.dept)?.name), t.stage, inside && h('a', { href: `#t-${t.id}` }, t.name)].filter(Boolean).flatMap((x, i) => (i ? [' / ', x] : [x])));
 export const personal = () => { try { return JSON.parse(localStorage.getItem('look') ?? '{}'); } catch { return {}; } };
 export const setPersonal = (o) => { try { localStorage.setItem('look', JSON.stringify(o)); } catch { /* storage may be blocked */ } };
 export function applyLook(settings = st()) {
   const root = document.documentElement, mine = Object.fromEntries(Object.entries(personal()).filter(([k, v]) => FIELDS[k]?.personal && Object.hasOwn(FIELDS[k].options, v))), s = { ...settings, ...mine };
-  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
+  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'levels', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
   root.style.colorScheme = s.theme === 'system' ? '' : s.theme; root.style.setProperty('--brand', s.brand); return s;
 }
 /** Hover and focus notes on chart marks and cells. */

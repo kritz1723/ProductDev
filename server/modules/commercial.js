@@ -1,6 +1,7 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 const lines = [ref('item', 'Item', 'item', { req: 1, states: ['active'] }), num('qty', 'Qty', { req: 1, min: 0.0001 }), num('price', 'Unit price', { min: 0 })];
 export default {
+  stages: { Customers: ['customer', 'opportunity', 'distributor_agreement', 'customer_property'], Selling: ['price_list', 'quotation', 'sales_order'] },
   key: 'commercial', name: 'Commercial', purpose: 'Customers, quotations, contract review and customer property.',
   types: {
     customer: {

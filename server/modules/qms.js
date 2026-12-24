@@ -1,5 +1,6 @@
 import { blocks, text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
+  stages: { Documents: ['document', 'page', 'change_request', 'record_register'], 'Problems and improvement': ['nc', 'capa', 'complaint'], 'Checks and data': ['audit', 'process_monitoring', 'data_analysis', 'software_validation'] },
   key: 'qa', name: 'QMS / Quality Assurance', purpose: 'The quality system core: documents, change, nonconformity, CAPA, audit, complaints and data analysis.',
   types: {
     document: {

@@ -1,5 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
+  stages: { 'Before launch': ['device', 'requirement', 'submission', 'registration'], 'After launch': ['pms', 'vigilance', 'recall'] },
   key: 'regulatory', name: 'Regulatory Affairs', purpose: 'Medical device files, market authorisation, standards, vigilance and recalls.',
   types: {
     device: {

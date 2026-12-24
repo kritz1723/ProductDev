@@ -20,3 +20,6 @@ test('AQL plans match published table values', () => {
   assert.equal(samplingPlan(5, '0.10').sample, 5); assert.equal(samplingPlan(0, '1.0'), null);
 });
 test('capability and month arithmetic', () => { const c = capability([1, 2, 3], 0, 4); assert.ok(Math.abs(c.ppk - 2 / 3) < 1e-9); assert.ok(Math.abs(c.cpk - 2 / (3 / 1.128)) < 1e-9); assert.equal(addMonths('2024-01-31', 1), '2024-02-29'); assert.equal(addMonths('2025-11-30', 3), '2026-02-28'); });
+test('departments with more than five functions sort them into groups for the menu', () => {
+  for (const m of MODULES) { const types = Object.values(m.types), groups = [...new Set(types.map((t) => t.stage))]; if (types.length > 5) assert.ok(groups.length > 1 && !groups.includes(undefined), m.key); else assert.deepEqual(groups, [undefined], m.key); for (const g of groups.filter(Boolean)) assert.ok(types.filter((t) => t.stage === g).length > 1, `${m.key} ${g}`); }
+});

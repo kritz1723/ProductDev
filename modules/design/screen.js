@@ -1,5 +1,5 @@
 // Design and Development screens: the department home, the project workspace, entry of many records at once, and design tools.
-import { S, $, api, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
+import { S, $, api, crumbs, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
 import { readTables, sheetEditor } from '../../editor.js';
 import { calculate, newSheet } from '../../shared/sheet.js';
 import { FILE, MANY, PHASES, RISK_HIGH, riskLevel, sampleSize, toleranceStack, verdict } from './logic.js';
@@ -88,7 +88,7 @@ export async function manyPage(rest) {
   const file = h('input', { type: 'file', accept: '.xlsx,.csv,.tsv,.txt', cls: 'hide', onchange: async () => { try { const [s] = await readTables(file.files[0]); if (!s) throw new Error('The file has no table.'); sheet = s; changed(); draw(); toast('File loaded. Check it, then create the records.'); } catch (x) { err.replaceChildren(errBox(x)); } file.value = ''; } });
   draw();
   const help = (f) => (f.type === 'select' ? f.options.map((o) => o.label ?? o).join(', ') : f.type === 'user' ? 'Full name of a user' : f.type === 'ref' ? `Record numbers from this project, such as ${S.T[[].concat(f.target)[0]]?.prefix ?? 'UN'}-0001` : f.type === 'date' ? 'As 2026-12-31' : f.type === 'number' ? `${f.min} to ${f.max}` : 'Text');
-  return [h('p', { cls: 'crumb' }, h('a', { href: `#r-${p.id}` }, p.title)), heading(`Add many: ${t.name}`, 'Each row becomes one draft record. Type, paste from Excel, or load a file. If one row has a mistake, nothing is saved.', btn('down', 'Excel or CSV file', () => file.click())), file, err, h('section', { cls: 'cardbox' }, box),
+  return [crumbs(t, true), heading(`Add many: ${t.name}`, `For ${p.title}. Each row becomes one draft record. Type, paste from Excel, or load a file. If one row has a mistake, nothing is saved.`, btn('down', 'Excel or CSV file', () => file.click())), file, err, h('section', { cls: 'cardbox' }, box),
     card('What goes in each column', h('dl', {}, fs.map((f) => h('div', {}, h('dt', { cls: f.req ? 'reqd' : '' }, f.label), h('dd', { cls: 'small' }, help(f)))))),
     h('div', { cls: 'row' }, btn('', 'Create the records', async (e) => { const b = e.currentTarget; b.disabled = true; try { const made = await api(`/api/design/${p.id}/many/${type}`, 'POST', { cells: calculate(sheet.cells).map((r) => r.map((x) => String(x ?? ''))) }); S.dirty = false; toast(`${plural(made.length, 'record')} created: ${made[0]} to ${made.at(-1)}`); tabOf[p.id] = { risk: 'Risks', design_task: 'Plan' }[type] ?? 'Trace matrix'; go(`r-${p.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } b.disabled = false; }, 'main'), h('button', { onclick: () => go(`r-${p.id}`) }, 'Cancel'))];
 }

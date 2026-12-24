@@ -1,5 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN } from '../dsl.js';
 export default {
+  stages: { Direction: ['policy', 'objective', 'process_map', 'qms_plan'], Organisation: ['org_role', 'communication', 'resource_request'], Review: ['mgmt_review', 'action_item'] },
   key: 'management', name: 'Management', purpose: 'Direction, objectives, resources and review of the quality system.',
   types: {
     policy: {

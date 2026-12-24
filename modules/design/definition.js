@@ -2,8 +2,8 @@ import { text, area, num, date, select, ref, refs, table, user, flows, st, tr, Y
 const project = ref('project', 'Design project', 'design_project', { req: 1, l: 1 });
 const phases = ['Planning', 'Inputs', 'Outputs', 'Verification', 'Validation', 'Transfer'];
 const adv = (a, label, from, to) => tr(a, label, from, to, { by: ['manager'], sign: 'Phase gate approval' });
-const STAGES = {'Plan': ['design_project', 'design_task', 'concept', 'risk_plan'], 'Define': ['user_need', 'design_input'], 'Design': ['design_output', 'software_file', 'usability_file', 'prototype'], 'Manage risk': ['risk', 'fmea', 'risk_report'], 'Prove': ['design_review', 'verification', 'validation', 'design_issue'], 'Release': ['design_transfer', 'bom', 'design_change']};
-const department = {
+export default {
+  stages: {'Plan': ['design_project', 'design_task', 'concept', 'risk_plan'], 'Define': ['user_need', 'design_input'], 'Design': ['design_output', 'software_file', 'usability_file', 'prototype'], 'Manage risk': ['risk', 'fmea', 'risk_report'], 'Prove': ['design_review', 'verification', 'validation', 'design_issue'], 'Release': ['design_transfer', 'bom', 'design_change']},
   key: 'rnd', name: 'Design and Development', purpose: 'Stage-gated design control from user need to design transfer.',
   types: {
     design_project: {
@@ -115,6 +115,3 @@ const department = {
     },
   },
 };
-// Functions are listed in the order the work happens.
-department.types = Object.fromEntries(Object.entries(STAGES).flatMap(([stage, list]) => list.map((k) => [k, { ...department.types[k], stage }])));
-export default department;

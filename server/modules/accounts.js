@@ -3,6 +3,7 @@ const CUR = ['INR', 'USD', 'EUR', 'GBP', 'JPY', 'AED', 'SAR', 'Other'];
 const money = [select('currency', 'Currency', CUR, { req: 1, l: 1 }), num('tax', 'Tax %', { min: 0, max: 100 }), num('net', 'Net', { sys: 1 }), num('total', 'Total', { sys: 1, l: 1 })];
 const lines = [text('description', 'Description', { req: 1 }), num('qty', 'Qty', { req: 1, min: 0.0001 }), num('price', 'Unit price', { req: 1, min: 0 })];
 export default {
+  stages: { 'Money in': ['invoice', 'receipt', 'credit_note'], 'Money out': ['supplier_bill', 'expense'], Control: ['budget', 'cost_of_quality'] },
   key: 'accounts', name: 'Accounts & Finance', purpose: 'Billing, payables with three-way match, budgets and the cost of quality.',
   types: {
     invoice: {

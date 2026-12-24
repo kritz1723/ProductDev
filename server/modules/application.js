@@ -1,5 +1,6 @@
 import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../dsl.js';
 export default {
+  stages: { 'Demonstrations': ['demo', 'demo_unit'], 'Customer support': ['go_live', 'user_training', 'app_ticket', 'knowledge'] },
   key: 'application', name: 'Application Support', purpose: 'Demonstrations, user training, go-live and day-to-day clinical application help.',
   types: {
     demo: {

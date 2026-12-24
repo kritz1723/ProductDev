@@ -11,12 +11,12 @@ Direction, objectives, resources and review of the quality system.
 | Quality policy | 5.1, 5.3 | Approved quality policy and QMS scope, with justified exclusions. | Draft → In review → Effective |
 | Quality objective | 5.4.1, 8.4 | Measurable objectives by function, with target and periodic actuals. | Draft → Active → Achieved → Not achieved |
 | QMS process | 4.1, 4.1.5, 8.2.5 | Process register: inputs, outputs, interaction, risk and controls, including outsourced processes. | Draft → In review → Approved |
-| Responsibility & authority | 5.5.1, 5.5.2 | Appointments including the management representative and person responsible for regulatory compliance. | Draft → In review → Approved |
 | QMS change plan | 5.4.2, 4.1 | Plans changes to the QMS so its integrity is kept. | Draft → In review → Approved |
-| Management review | 5.6, 5.1, 5.2, 8.4 | All review inputs, compiled from live data, with decisions and actions. | Draft → In review → Completed |
-| Action item | 5.6, 8.5.1 | Tracked actions from reviews, meetings and audits. | Open → Done |
+| Responsibility & authority | 5.5.1, 5.5.2 | Appointments including the management representative and person responsible for regulatory compliance. | Draft → In review → Approved |
 | Internal communication | 5.5.3, 5.2, 5.1 | Communication of QMS effectiveness, policy and regulatory importance. | Draft → Issued |
 | Resource request | 6.1, 5.1 | People, equipment and infrastructure needs raised by any department. | Draft → In review → Approved |
+| Management review | 5.6, 5.1, 5.2, 8.4 | All review inputs, compiled from live data, with decisions and actions. | Draft → In review → Completed |
+| Action item | 5.6, 8.5.1 | Tracked actions from reviews, meetings and audits. | Open → Done |
 
 ## QMS / Quality Assurance
 
@@ -30,8 +30,8 @@ The quality system core: documents, change, nonconformity, CAPA, audit, complain
 | Record retention | 4.2.5 | Where each kind of record is kept, for how long and why. | Draft → In review → Approved |
 | Nonconformity | 8.3.1, 8.3.2, 8.3.3 | Contain, evaluate, dispose. Raising one puts the lot on hold. | Draft → Evaluation → Disposition approved → Closed |
 | CAPA | 8.5.2, 8.5.3, 8.5.1 | Root cause by 5-Why and 6M, action plan, and a real effectiveness check. | Draft → Investigation → Action plan & implementation → Effectiveness check → Closed |
-| Audit | 8.2.4, 7.4.1 | Audit programme, clause-based findings and automatic CAPA for nonconformities. | Planned → In progress → Reported, actions open → Closed |
 | Complaint | 8.2.2, 8.2.3, 7.2.3 | Evaluate, decide reportability, investigate, reply. Anyone can log one. | Received → Investigation → Closed |
+| Audit | 8.2.4, 7.4.1 | Audit programme, clause-based findings and automatic CAPA for nonconformities. | Planned → In progress → Reported, actions open → Closed |
 | Process monitoring | 8.2.5, 8.1, 8.4 | Planned versus achieved results of QMS processes. | Draft → Completed |
 | Data analysis | 8.4, 8.1 | Periodic trend analysis of feedback, conformity, processes, suppliers, audits and service. | Draft → In review → Approved |
 | Software validation | 4.1.6, 7.5.6, 7.6 | Validation of software used in the QMS, production and measurement, including this one. | Draft → In review → Validated |
@@ -46,9 +46,9 @@ Medical device files, market authorisation, standards, vigilance and recalls.
 | Regulation & standard | 4.1, 7.2.1 | Register of applicable regulations and standards with gap assessment. | Draft → In review → Current |
 | Regulatory submission | 7.2.1, 7.3.9 | Dossier preparation, submission and authority questions. | Preparing → Under authority review → Closed |
 | Market authorisation | 4.1, 7.2.2 | Licences and certificates. Orders are blocked without a valid one. | Draft → Valid |
+| Post-market surveillance | 8.2.1, 8.4, 7.1 | PMS plan and periodic report feeding risk management and clinical evaluation. | Draft → In review → Approved |
 | Vigilance report | 8.2.3 | Adverse event reports to authorities against their deadline. | To report → Reported → Closed |
 | Advisory notice / recall | 8.3.3, 8.2.3 | Field safety actions with a consignee list built from traceability and reconciled to zero. | Decision → In progress → Closed |
-| Post-market surveillance | 8.2.1, 8.4, 7.1 | PMS plan and periodic report feeding risk management and clinical evaluation. | Draft → In review → Approved |
 
 ## Human Resources
 
@@ -57,11 +57,11 @@ Competence, training, awareness and personnel requirements.
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
 | Job description | 5.5.1, 6.2 | Role requirements and the training each role needs. | Draft → In review → Approved |
-| Employee | 6.2 | Personnel file. Activation assigns the training the job requires. | Draft → Active |
 | Recruitment | 6.1, 6.2 | Vacancy, candidate evaluation and selection against the job description. | Draft → In review → Approved |
+| Employee | 6.2 | Personnel file. Activation assigns the training the job requires. | Draft → Active |
+| Personnel health & hygiene | 6.4.1, 6.4.2 | Fitness for contact with product or controlled environments. Visible to HR only. | Draft → Completed |
 | Training course | 6.2 | Course content, method, effectiveness criteria and validity. | Draft → In review → Approved |
 | Training record | 6.2 | Assigned, delivered and checked for effectiveness. | Assigned → Trained, check effectiveness → Competent → Not effective |
-| Personnel health & hygiene | 6.4.1, 6.4.2 | Fitness for contact with product or controlled environments. Visible to HR only. | Draft → Completed |
 
 ## Marketing
 
@@ -83,11 +83,11 @@ Customers, quotations, contract review and customer property.
 |---|---|---|---|
 | Customer | 7.2.1, 7.2.3, 7.5.9 | Hospitals, distributors and consignees, qualified for their market. | Draft → Active |
 | Opportunity (CRM) | 7.2.3 | Sales pipeline from lead to order. | Lead → Qualified → Proposal → Won |
+| Distributor agreement | 7.5.9, 7.2.3, 4.1.5 | Distribution records, complaint forwarding and recall duties. | Draft → In review → Approved |
+| Customer property | 7.5.10 | Customer-owned items, data and tooling: identify, protect, report loss. | In our care → Returned / closed |
 | Price list | 7.2.1 | Approved prices and discount limits by market. | Draft → In review → In force |
 | Enquiry & quotation | 7.2.1, 7.2.3 | Requirements stated, implied and regulatory, captured before offer. | Draft → In review → Sent |
 | Sales order & contract review | 7.2.2, 7.2.1 | Accepted only when reviewed and the device is registered in the customer’s market. | Contract review → Accepted → Fulfilled |
-| Customer property | 7.5.10 | Customer-owned items, data and tooling: identify, protect, report loss. | In our care → Returned / closed |
-| Distributor agreement | 7.5.9, 7.2.3, 4.1.5 | Distribution records, complaint forwarding and recall duties. | Draft → In review → Approved |
 
 ## Tendering
 
@@ -107,8 +107,8 @@ Billing, payables with three-way match, budgets and the cost of quality.
 |---|---|---|---|
 | Sales invoice | Business | Billed from posted dispatches, so nothing unreleased is ever invoiced. | Draft → Issued, unpaid → Paid → Written off |
 | Customer payment | Business | Money received against an invoice. | Draft → Posted |
-| Supplier bill (3-way match) | 7.4.3 | Approved only when order, receipt and bill agree. | To match → Approved for payment → Paid |
 | Credit note | Business | Credits for returns, recalls and price corrections. | Draft → In review → Approved |
+| Supplier bill (3-way match) | 7.4.3 | Approved only when order, receipt and bill agree. | To match → Approved for payment → Paid |
 | Expense claim | Business | Travel and other claims from any department. | Draft → In review → Approved for payment |
 | Department budget | 6.1 | Resources provided to run and improve the QMS. | Draft → In review → Approved |
 | Cost of quality | 8.4, 8.5.1 | Prevention, appraisal, internal and external failure costs. | Draft → Completed |
@@ -171,11 +171,11 @@ Identification, status, traceability and preservation of every lot.
 |---|---|---|---|
 | Item master | 7.5.8, 7.4.1 | Components, materials and finished devices. | Draft → Active |
 | Lot / stock | 7.5.8, 7.5.9, 7.5.11 | Every lot with its status, balance and full genealogy. Maintained by the system. | Quarantine → Released → On hold → Rejected |
+| Stock count & adjustment | 7.5.11, 7.5.8 | Cycle count with independent approval of differences. | Draft → In review → Adjusted |
+| Storage condition log | 7.5.11, 6.4.1 | Temperature and humidity of storage areas. | Draft → Completed |
 | Goods receipt | 7.4.3, 7.5.8 | Receipt against PO. Creates quarantined lots and incoming inspections. | Draft → Posted |
 | Material issue / return | 7.5.9, 7.5.1 | Released, unexpired lots only, booked to a work order. | Draft → Posted |
 | Dispatch | 7.5.9, 7.5.11, 8.2.6 | Batch-released devices only. Records consignee, lot and serials. | Draft → Posted |
-| Stock count & adjustment | 7.5.11, 7.5.8 | Cycle count with independent approval of differences. | Draft → In review → Adjusted |
-| Storage condition log | 7.5.11, 6.4.1 | Temperature and humidity of storage areas. | Draft → Completed |
 
 ## Production
 
@@ -183,12 +183,12 @@ Controlled manufacture with a complete device history record.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
-| Work order / batch record | 7.5.1, 7.5.8, 7.5.9, 8.2.6 | The device history record: materials, operations, operators, equipment, yield and release. | Planned → Released to floor → In progress → Awaiting batch release → Batch released → Batch rejected |
 | Production plan & MRP | 7.1, 7.5.1 | Demand from open sales orders, exploded through the DMR into material shortages. | Draft → In review → Approved |
+| Work order / batch record | 7.5.1, 7.5.8, 7.5.9, 8.2.6 | The device history record: materials, operations, operators, equipment, yield and release. | Planned → Released to floor → In progress → Awaiting batch release → Batch released → Batch rejected |
 | Line clearance & cleanliness | 7.5.2, 7.5.8, 6.4.2 | No mix-ups, clean area, right documents before start. | Draft → Cleared |
+| Rework order | 8.3.4 | Approved instruction, adverse effect assessment, then re-inspection. | Draft → Approved, do rework → Completed |
 | Process validation | 7.5.6, 7.5.7 | IQ / OQ / PQ for special processes, including sterilization and sealing, with revalidation date. | Draft → In review → Validated |
 | Sterilization batch | 7.5.5, 7.5.7 | Process parameters traceable to each production batch. | Draft → In review → Accepted |
-| Rework order | 8.3.4 | Approved instruction, adverse effect assessment, then re-inspection. | Draft → Approved, do rework → Completed |
 | Environment monitoring | 6.4.1, 6.4.2 | Cleanroom particles, viable counts, pressure, temperature and humidity. | Draft → Completed |
 
 ## Quality Control
@@ -231,8 +231,8 @@ Demonstrations, user training, go-live and day-to-day clinical application help.
 |---|---|---|---|
 | Product demonstration | 7.2.3, 7.2.1 | Demos and trials with user evaluation. | Draft → Completed |
 | Demo & loan unit | 7.5.9, 7.5.8, 7.5.2 | Where each demo unit is, whose it is and whether it was cleaned. | Available → On loan |
-| User training | 7.2.1, 7.2.3, 7.5.3 | Training of clinical users needed for safe use. | Draft → Completed |
 | Go-live & application visit | 7.5.3, 7.5.4 | Clinical protocol set-up and first-use support. | Draft → Completed |
+| User training | 7.2.1, 7.2.3, 7.5.3 | Training of clinical users needed for safe use. | Draft → Completed |
 | Application query | 7.2.3, 8.2.1, 8.2.2 | How-to and usability questions, each screened for complaints. | Open → Answered |
 | Application note | 7.2.3, 4.2.4 | Approved answers and protocols; regulatory checks they stay within intended use. | Draft → In review → Approved |
 
@@ -271,8 +271,8 @@ Safe work, waste and environmental duties that protect people and product.
 | 4.2.3 | Medical device file | Medical device file, Design output, Device master record (BOM & route) |
 | 4.2.4 | Control of documents | Controlled document, Page, Change control, Promotional material & claims, Application note |
 | 4.2.5 | Control of records | Page, Record retention, IT system register, User access review, Backup restore test, Security incident |
-| 5.1 | Management commitment | Quality policy, Management review, Internal communication, Resource request |
-| 5.2 | Customer focus | Management review, Internal communication, Market & user research, Customer feedback |
+| 5.1 | Management commitment | Quality policy, Internal communication, Resource request, Management review |
+| 5.2 | Customer focus | Internal communication, Management review, Market & user research, Customer feedback |
 | 5.3 | Quality policy | Quality policy |
 | 5.4.1 | Quality objectives | Quality objective |
 | 5.4.2 | QMS planning | QMS change plan |
@@ -281,14 +281,14 @@ Safe work, waste and environmental duties that protect people and product.
 | 5.5.3 | Internal communication | Internal communication |
 | 5.6 | Management review | Management review, Action item |
 | 6.1 | Provision of resources | Resource request, Recruitment, Department budget |
-| 6.2 | Human resources – competence, training, awareness | Job description, Employee, Recruitment, Training course, Training record |
+| 6.2 | Human resources – competence, training, awareness | Job description, Recruitment, Employee, Training course, Training record |
 | 6.3 | Infrastructure | Equipment & instrument, Maintenance order, Facility & utility, IT system register, Backup restore test, Safety inspection & drill |
 | 6.4.1 | Work environment | Personnel health & hygiene, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
 | 6.4.2 | Contamination control | Personnel health & hygiene, Line clearance & cleanliness, Environment monitoring, Facility & utility, Returned product (RMA), Waste disposal |
 | 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk management plan, Risk (ISO 14971), FMEA worksheet, Risk management report, Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
 | 7.2.1 | Determination of product requirements | Medical device file, Regulation & standard, Regulatory submission, Market & user research, Product brief, Customer, Price list, Enquiry & quotation, Sales order & contract review, Tender, User need, Product demonstration, User training |
 | 7.2.2 | Review of product requirements | Market authorisation, Sales order & contract review, Tender, Tender / rate contract |
-| 7.2.3 | Customer communication | Complaint, Promotional material & claims, Customer feedback, Campaign & event, Customer, Opportunity (CRM), Enquiry & quotation, Distributor agreement, Product demonstration, User training, Application query, Application note |
+| 7.2.3 | Customer communication | Complaint, Promotional material & claims, Customer feedback, Campaign & event, Customer, Opportunity (CRM), Distributor agreement, Enquiry & quotation, Product demonstration, User training, Application query, Application note |
 | 7.3.1 | Design and development – general | Design project |
 | 7.3.2 | Design and development planning | Design project, Design task, Concept selection |
 | 7.3.3 | Design inputs | Concept selection, User need, Design input, Usability file (IEC 62366-1), Risk (ISO 14971), FMEA worksheet, Device cybersecurity file |
@@ -302,17 +302,17 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.4.1 | Purchasing process | Audit, Supplier, Supplier re-evaluation, Purchase order, Item master |
 | 7.4.2 | Purchasing information | Quality agreement, Purchase requisition, Purchase order |
 | 7.4.3 | Verification of purchased product | Supplier bill (3-way match), Goods receipt, Inspection plan, Inspection & test record |
-| 7.5.1 | Control of production and service provision | Device master record (BOM & route), Material issue / return, Work order / batch record, Production plan & MRP, Equipment & instrument |
+| 7.5.1 | Control of production and service provision | Device master record (BOM & route), Material issue / return, Production plan & MRP, Work order / batch record, Equipment & instrument |
 | 7.5.2 | Cleanliness of product | Line clearance & cleanliness, Returned product (RMA), Demo & loan unit |
-| 7.5.3 | Installation activities | Installation report, User training, Go-live & application visit |
+| 7.5.3 | Installation activities | Installation report, Go-live & application visit, User training |
 | 7.5.4 | Servicing activities | Installed base, Service visit, Go-live & application visit |
 | 7.5.5 | Particular requirements – sterile devices | Sterilization batch |
 | 7.5.6 | Validation of processes | Software validation, Process validation |
 | 7.5.7 | Validation – sterilization and sterile barrier systems | Process validation, Sterilization batch |
-| 7.5.8 | Identification | Item master, Lot / stock, Goods receipt, Stock count & adjustment, Work order / batch record, Line clearance & cleanliness, Demo & loan unit |
+| 7.5.8 | Identification | Item master, Lot / stock, Stock count & adjustment, Goods receipt, Work order / batch record, Line clearance & cleanliness, Demo & loan unit |
 | 7.5.9 | Traceability | Customer, Distributor agreement, Lot / stock, Material issue / return, Dispatch, Work order / batch record, Installed base, Demo & loan unit |
 | 7.5.10 | Customer property | Customer property |
-| 7.5.11 | Preservation of product | Lot / stock, Dispatch, Stock count & adjustment, Storage condition log |
+| 7.5.11 | Preservation of product | Lot / stock, Stock count & adjustment, Storage condition log, Dispatch |
 | 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Test method validation, Equipment & instrument, Calibration |
 | 8.1 | Measurement, analysis and improvement – general | Process monitoring, Data analysis, Test method validation |
 | 8.2.1 | Feedback | Post-market surveillance, Customer feedback, Literature search, Post-market clinical follow-up, Application query, Security incident |

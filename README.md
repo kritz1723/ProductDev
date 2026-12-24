@@ -37,7 +37,9 @@ Each role grants View, Create, Edit, Approve, Export and Print per department. A
 
 ## Design defaults
 
-**Design defaults** in the menu sets brand, theme, typeface, sizes, corners, spacing, contrast, menu, tables, forms, date and number formats, print layout and quality time limits for everyone. Each user can still choose their own theme, text size, spacing, contrast and movement.
+The menu has four levels: section, department, function group and function. Every page shows the same path above its title.
+
+**Design defaults** in the menu sets brand, theme, typeface, sizes, corners, spacing, contrast, menu style and levels, tables, forms, date and number formats, print layout and quality time limits for everyone. Each user can still choose their own theme, text size, spacing, contrast and movement.
 
 ## How the departments connect
 
