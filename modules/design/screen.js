@@ -1,5 +1,5 @@
 // Design and Development screens: the department home, the project workspace, entry of many records at once, and design tools.
-import { S, $, api, crumbs, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
+import { S, $, api, crumbs, openTab, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
 import { readTables, sheetEditor } from '../../editor.js';
 import { calculate, newSheet } from '../../shared/sheet.js';
 import { FILE, MANY, PHASES, RISK_HIGH, riskLevel, sampleSize, toleranceStack, verdict } from './logic.js';
@@ -48,9 +48,9 @@ export async function designHome() {
 }
 
 /* ---------- project workspace ---------- */
-const tabOf = {};
-export function projectPanel(v, body) {
-  const d = v.design, p = v.record, T = S.T, live = !['closed', 'cancelled'].includes(p.status), box = h('div');
+/** The project's own tabs. details: its fields, shown on the overview. */
+export function projectTabs(v, details) {
+  const d = v.design, p = v.record, T = S.T, live = !['closed', 'cancelled'].includes(p.status);
   const L = (id) => (v.refs[id] ? h('span', {}, recLink(v.refs[id]), ['approved', 'completed'].includes(v.refs[id].status) || !T[v.refs[id].type] ? null : [' ', badge(v.refs[id].type, v.refs[id].status)]) : `#${id}`), many = (ids) => (ids.length ? ids.map((x) => h('div', {}, L(x))) : h('span', { cls: 'st bad' }, 'Missing'));
   const add = (type, label) => (live && T[type]?.canCreate ? btn('plus', label, () => { S.draft = { type, data: { project: p.id }, refs: { [p.id]: p } }; go(`new-${type}`); }) : null);
   const several = (type, label) => (live && T[type]?.canCreate ? btn('sheet', label, () => go(`many-${type}-${p.id}`)) : null);
@@ -58,11 +58,11 @@ export function projectPanel(v, body) {
   const bar = (...b) => (b.some(Boolean) ? h('div', { cls: 'row filters' }, b) : null), table = (heads, rows) => h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x) => h('th', {}, x)))), h('tbody', {}, rows)));
   let gaps = false;
   const tabs = {
-    Overview: () => [live ? (d.blockers.length ? h('div', { cls: 'note' }, h('strong', {}, `Before the ${T.design_project.flow.states[p.status].label.slice(2).toLowerCase()} gate can be signed`), h('ul', {}, d.blockers.map((b) => h('li', {}, b)))) : h('div', { cls: 'note good' }, h('strong', {}, 'This phase gate is ready to sign.'))) : null, card('Progress', covers(d.cover)), body],
+    Overview: () => [live ? (d.blockers.length ? h('div', { cls: 'note' }, h('strong', {}, `Before the ${T.design_project.flow.states[p.status].label.slice(2).toLowerCase()} gate can be signed`), h('ul', {}, d.blockers.map((b) => h('li', {}, b)))) : h('div', { cls: 'note good' }, h('strong', {}, 'This phase gate is ready to sign.'))) : null, card('Progress', covers(d.cover)), details],
     'Trace matrix': () => {
       const full = (t) => t.needs.length && t.outputs.length && t.verified && t.validations.length, rows = d.trace.filter((t) => !gaps || !full(t)), lone = d.needTrace.filter((n) => !n.inputs.length);
       return [d.stale.length ? h('div', { cls: 'note' }, h('strong', {}, 'Links to check'), h('ul', {}, d.stale.map((s) => h('li', {}, L(s.from), ` still points to ${v.refs[s.to].number} rev ${v.refs[s.to].rev}, which has been replaced.`)))) : null, d.retest.length ? h('div', { cls: 'note' }, h('strong', {}, 'Consider testing again'), h('ul', {}, d.retest.map((s) => h('li', {}, L(s.from), ` tested ${v.refs[s.to].number} rev ${v.refs[s.to].rev}, which has been replaced.`)))) : null,
-        card('Trace matrix', bar(add('user_need', 'User need'), add('design_input', 'Design input'), several('user_need', 'Many needs'), several('design_input', 'Many inputs'), print('trace', 'design_input', 'Trace matrix'), h('label', { cls: 'tick' }, h('input', { type: 'checkbox', checked: gaps, onchange: (e) => { gaps = e.target.checked; draw(); $('.workspace .tick input')?.focus(); } }), 'Only rows with gaps')),
+        card('Trace matrix', bar(add('user_need', 'User need'), add('design_input', 'Design input'), several('user_need', 'Many needs'), several('design_input', 'Many inputs'), print('trace', 'design_input', 'Trace matrix'), h('label', { cls: 'tick' }, h('input', { type: 'checkbox', checked: gaps, onchange: (e) => { gaps = e.target.checked; draw(); $('input[type=checkbox]', trace).focus(); } }), 'Only rows with gaps')),
           rows.length || lone.length ? table(['User needs', 'Design input', 'Outputs', 'Verification', 'Verified', 'Validation', 'Controls risk'], [rows.map((t) => h('tr', {}, h('td', {}, many(t.needs)), h('td', {}, L(t.input)), h('td', {}, many(t.outputs)), h('td', {}, many([...t.verifications, ...t.testing])), h('td', {}, h('span', { cls: `st ${{ Passed: 'done', Failed: 'bad' }[verdict(t)] ?? 'open'}` }, verdict(t))), h('td', {}, many(t.validations)), h('td', {}, t.risks.map((x) => h('div', {}, L(x)))))), lone.map((n) => h('tr', {}, h('td', {}, L(n.need)), h('td', { colspan: 4 }, h('span', { cls: 'st bad' }, 'No design input')), h('td', {}, many(n.validations)), h('td')))]) : h('p', { cls: 'soft' }, gaps ? 'No gaps.' : 'Add user needs and design inputs to start the matrix.'))];
     },
     Risks: () => [card('Risk matrix', d.heat.length ? riskMatrix(d.heat) : h('p', { cls: 'soft' }, 'No risks recorded yet.')), card('Risk register', bar(add('risk', 'Risk'), several('risk', 'Many risks'), add('fmea', 'FMEA worksheet'), print('risks', 'risk', 'Risk register')),
@@ -73,10 +73,8 @@ export function projectPanel(v, body) {
     'Design file': () => [card('Design and development file', h('p', { cls: 'soft' }, 'Every record of this project, always current. "Everything (ZIP)" gives one folder with each record as PDF, its attached files, the index and the matrices.'), bar(print('file', 'design_project', 'Design file')),
       h('div', { cls: 'cols' }, FILE.filter(([t]) => T[t]).map(([type, key]) => h('div', { cls: 'filepart' }, h('h3', {}, `${T[type].name} (${d[key].length})`), d[key].length ? d[key].map((x) => h('div', {}, L(x))) : h('p', { cls: 'small soft' }, 'None yet.'), add(type, 'Add')))))],
   };
-  const draw = () => { const now = tabs[tabOf[p.id]] ? tabOf[p.id] : 'Overview'; box.replaceChildren(h('div', { cls: 'tabs', role: 'tablist' }, Object.keys(tabs).map((k) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === now), onclick: () => { if (S.dirty && k !== 'Overview') { toast('Save or cancel your changes first.'); return; } tabOf[p.id] = k; draw(); $('[aria-selected=true]', box).focus(); } }, k))), ...[tabs[now]()].flat(9).filter(Boolean)); };
-  // "Edit" works on the project's own fields, which live on the overview.
-  body.addEventListener('show', () => { if (tabOf[p.id] && tabOf[p.id] !== 'Overview') { tabOf[p.id] = 'Overview'; draw(); } });
-  box.className = 'workspace'; draw(); return box;
+  const trace = h('div'), draw = () => trace.replaceChildren(...[tabs['Trace matrix']()].flat(9).filter(Boolean)); draw();
+  return Object.keys(tabs).map((label) => ({ label, body: label === 'Trace matrix' ? trace : tabs[label]() }));
 }
 
 /* ---------- many records from one table ---------- */
@@ -90,7 +88,7 @@ export async function manyPage(rest) {
   const help = (f) => (f.type === 'select' ? f.options.map((o) => o.label ?? o).join(', ') : f.type === 'user' ? 'Full name of a user' : f.type === 'ref' ? `Record numbers from this project, such as ${S.T[[].concat(f.target)[0]]?.prefix ?? 'UN'}-0001` : f.type === 'date' ? 'As 2026-12-31' : f.type === 'number' ? `${f.min} to ${f.max}` : 'Text');
   return [crumbs(t, true), heading(`Add many: ${t.name}`, `For ${p.title}. Each row becomes one draft record. Type, paste from Excel, or load a file. If one row has a mistake, nothing is saved.`, btn('down', 'Excel or CSV file', () => file.click())), file, err, h('section', { cls: 'cardbox' }, box),
     card('What goes in each column', h('dl', {}, fs.map((f) => h('div', {}, h('dt', { cls: f.req ? 'reqd' : '' }, f.label), h('dd', { cls: 'small' }, help(f)))))),
-    h('div', { cls: 'row' }, btn('', 'Create the records', async (e) => { const b = e.currentTarget; b.disabled = true; try { const made = await api(`/api/design/${p.id}/many/${type}`, 'POST', { cells: calculate(sheet.cells).map((r) => r.map((x) => String(x ?? ''))) }); S.dirty = false; toast(`${plural(made.length, 'record')} created: ${made[0]} to ${made.at(-1)}`); tabOf[p.id] = { risk: 'Risks', design_task: 'Plan' }[type] ?? 'Trace matrix'; go(`r-${p.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } b.disabled = false; }, 'main'), h('button', { onclick: () => go(`r-${p.id}`) }, 'Cancel'))];
+    h('div', { cls: 'row' }, btn('', 'Create the records', async (e) => { const b = e.currentTarget; b.disabled = true; try { const made = await api(`/api/design/${p.id}/many/${type}`, 'POST', { cells: calculate(sheet.cells).map((r) => r.map((x) => String(x ?? ''))) }); S.dirty = false; toast(`${plural(made.length, 'record')} created: ${made[0]} to ${made.at(-1)}`); openTab(`r${p.id}`, { risk: 'Risks', design_task: 'Plan' }[type] ?? 'Trace matrix'); go(`r-${p.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } b.disabled = false; }, 'main'), h('button', { onclick: () => go(`r-${p.id}`) }, 'Cancel'))];
 }
 
 /* ---------- design tools ---------- */

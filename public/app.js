@@ -1,7 +1,7 @@
-import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, crumbs, optLab, optVal, outputDialog, recLink, renderBlocks, toast, when } from './ui.js';
+import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, crumbs, optLab, optVal, outputDialog, recLink, renderBlocks, tabset, toast, when } from './ui.js';
 import { blocksInput } from './editor.js';
 import { canSeeBoard, qmsBoard } from './qms.js';
-import { canSeeDesign, designHome, designTools, manyPage, projectPanel, riskMatrix } from './modules/design/screen.js';
+import { canSeeDesign, designHome, designTools, manyPage, projectTabs, riskMatrix } from './modules/design/screen.js';
 import { designPage, rolePage, rolesPage, usersPage } from './admin.js';
 import { toBlocks } from './shared/sheet.js';
 let M, T, USERS;
@@ -59,7 +59,14 @@ function input(f, data, refs) {
   }
 }
 const isWide = (f) => ['area', 'table', 'blocks'].includes(f.type) || (f.type === 'multi' && f.options.length > 6);
-const formSection = (name, fields, data, refs, needs = []) => h('section', { cls: 'cardbox' }, h('h2', {}, name), h('div', { cls: 'form' }, fields.filter((f) => !f.sys).map((f) => h('div', { cls: isWide(f) ? 'wide' : '' }, h('span', { cls: `lab ${f.req ? 'reqd' : ''}` }, f.label, !f.req && needs.includes(f.key) ? h('span', { cls: 'soft', style: 'font-weight:400' }, ' (needed for the next step)') : null), input(f, data, refs)))));
+const formSection = (name, fields, data, refs, needs = []) => h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, name), h('div', { cls: 'form' }, fields.filter((f) => !f.sys).map((f) => h('div', { cls: isWide(f) ? 'wide' : '' }, h('span', { cls: `lab ${f.req ? 'reqd' : ''}` }, f.label, !f.req && needs.includes(f.key) ? h('span', { cls: 'soft', style: 'font-weight:400' }, ' (needed for the next step)') : null), input(f, data, refs)))));
+
+/** One form, one tab per section. problems from the server lead back to the tab they belong to. */
+const formTabs = (secs, data, refs, needs, open) => {
+  const box = tabset(secs.map(([k, fs]) => ({ label: k, body: formSection(k, fs, data, refs, needs) }))); if (open) box.show(open);
+  box.wrong = (x) => box.flag(secs.filter(([, fs]) => x.problems?.some((p) => fs.some((f) => p.startsWith(f.label)))).map(([k]) => k)); return box;
+};
+const saveNote = (n) => (n > 1 ? h('span', { cls: 'small soft tabnote' }, 'Saves all tabs together.') : null);
 
 /* ---------- pages ---------- */
 const FLOW = [['marketing', 'Market need'], ['rnd', 'Design'], ['regulatory', 'Approve'], ['purchase', 'Buy'], ['stores', 'Store'], ['production', 'Make'], ['qc', 'Check'], ['service', 'Support'], ['qa', 'Improve']];
@@ -109,25 +116,28 @@ async function creating(id) {
   // Time limits come from the company defaults and can be changed on the record.
   const limit = { nc: ['due', plus(q.ncDays)], capa: ['due', plus(q.capaDays)], complaint: ['due', plus(q.complaintDays)], document: ['review_by', plus(q.reviewMonths, true)] }[id]; if (limit) init.data[limit[0]] ??= limit[1];
   for (const f of secs.flatMap(([, x]) => x)) if (f.type === 'date' && f.req && ['date', 'received', 'reported', 'detected'].includes(f.key)) init.data[f.key] ??= today;
+  const box = formTabs(secs, init.data, init.refs);
   return [crumbs(t, true), heading(`New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, t.desc), err,
-    h('form', { onsubmit: async (ev) => { ev.preventDefault(); try { const r = await api(`/api/records/${id}`, 'POST', { data: init.data }); S.dirty = false; toast(`${r.number} saved`); go(`r-${r.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } } }, secs.map(([k, f]) => formSection(k, f, init.data, init.refs)), h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; go(`t-${id}`); } }, 'Cancel')))];
+    h('form', { onsubmit: async (ev) => { ev.preventDefault(); try { const r = await api(`/api/records/${id}`, 'POST', { data: init.data }); S.dirty = false; toast(`${r.number} saved`); go(`r-${r.id}`); } catch (x) { err.replaceChildren(errBox(x)); box.wrong(x); scrollTo(0, 0); } } }, box, h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; go(`t-${id}`); } }, 'Cancel'), saveNote(secs.length)))];
 }
 async function record(id) {
   const v = await api(`/api/record/${id}`), r = v.record, t = T[r.type]; Object.assign($('main').dataset, { dept: t.dept, type: r.type });
   const edit = v.editable.filter((s) => t.sections[s]?.some((f) => !f.sys)), needs = t.flow.transitions.filter((x) => x.from.includes(r.status) && !/^(void|cancel|return|reject|revise)$/.test(x.action)).flatMap((x) => x.needs);
-  const act = async (fn, msg) => { try { const x = await fn(); S.dirty = false; toast(msg); go(`r-${x?.id ?? r.id}`); return x; } catch (e) { err.replaceChildren(errBox(e)); scrollTo(0, 0); } }, err = h('div'), body = h('div');
+  const act = async (fn, msg) => { try { const x = await fn(); S.dirty = false; toast(msg); go(`r-${x?.id ?? r.id}`); return x; } catch (e) { err.replaceChildren(errBox(e)); wrong?.(e); scrollTo(0, 0); } }, err = h('div'), body = h('div'); let wrong, shown;
   const doStep = (a) => {
     const pw = h('input', { type: 'password', autocomplete: 'current-password', required: true, id: 'sigpw' }), cm = h('textarea', { required: a.comment, id: 'sigcm' });
     dialog(a.label, h('div', { cls: 'form' }, h('p', { cls: 'wide' }, `${r.number} rev ${r.rev}: ${r.title}`), h('div', { cls: 'wide' }, h('label', { for: 'sigcm', cls: a.comment ? 'reqd' : '' }, a.comment ? 'Reason' : 'Comment'), cm), a.sign ? h('div', { cls: 'wide' }, h('p', { cls: 'small' }, `By entering your password you sign as ${M.me.name}. Meaning: ${a.sign}.`), h('label', { for: 'sigpw', cls: 'reqd' }, 'Password'), pw) : null), a.sign ? 'Sign' : 'Confirm', async () => { const x = await api(`/api/record/${r.id}/do/${a.action}`, 'POST', { password: pw.value, comment: cm.value, version: r.version }); toast(`${x.number}: ${T[x.type].flow.states[x.status].label}`); go(`r-${x.id}`); });
   };
   const read = () => {
     const pages = fieldsOf(t).filter((f) => f.type === 'blocks');
-    body.replaceChildren(...pages.filter((f) => !nice(r.data[f.key]) || edit.includes(Object.keys(t.sections).find((s) => t.sections[s].includes(f)))).map((f) => h('section', { cls: 'cardbox' }, nice(r.data[f.key]) ? h('div', { cls: 'empty' }, h('p', {}, 'There is no content yet.'), btn('plus', 'Write or add a table', () => editing())) : renderBlocks(r.data[f.key]))),
-      ...Object.entries(t.sections).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([s, fs]) => fs.length && (edit.includes(s) || fs.some((f) => !nice(r.data[f.key])))).map(([s, fs]) => h('section', { cls: 'cardbox' }, h('h2', {}, pages.length ? `${s} details` : s), h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs))))))));
+    const parts = [...pages.filter((f) => !nice(r.data[f.key]) || edit.includes(Object.keys(t.sections).find((s) => t.sections[s].includes(f)))).map((f) => ({ label: f.label, body: h('section', { cls: 'cardbox' }, nice(r.data[f.key]) ? h('div', { cls: 'empty' }, h('p', {}, 'There is no content yet.'), btn('plus', 'Write or add a table', () => editing())) : renderBlocks(r.data[f.key])) })),
+      ...Object.entries(t.sections).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([, fs]) => fs.length).map(([s, fs]) => ({ label: pages.length ? `${s} details` : s, body: h('section', { cls: 'cardbox' }, h('h2', { cls: v.design ? '' : 'sect' }, v.design ? 'Project details' : pages.length ? `${s} details` : s), !edit.includes(s) && fs.every((f) => nice(r.data[f.key])) ? h('p', { cls: 'soft' }, 'Nothing recorded here yet.') : h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs)))))) }))];
+    // A project shows its own workspace; its fields are part of the overview.
+    wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : [...parts, ...panel(v)]), ...about()], `r${r.id}`); body.replaceChildren(shown);
   };
   const editing = () => {
-    const data = structuredClone(r.data), refs = { ...v.refs }; body.dispatchEvent(new Event('show'));
-    body.replaceChildren(h('form', { onsubmit: async (e) => { e.preventDefault(); const out = {}; for (const s of edit) for (const f of t.sections[s]) if (!f.sys) out[f.key] = data[f.key] ?? null; await act(() => api(`/api/record/${r.id}`, 'PUT', { data: out, version: r.version }), 'Saved'); } }, edit.map((s) => formSection(s, t.sections[s], data, refs, needs)), h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; err.replaceChildren(); read(); bar.classList.remove('hide'); } }, 'Cancel'))));
+    const data = structuredClone(r.data), refs = { ...v.refs }, box = formTabs(edit.map((s) => [s, t.sections[s]]), data, refs, needs, shown.now()); wrong = box.wrong;
+    body.replaceChildren(h('form', { onsubmit: async (e) => { e.preventDefault(); const out = {}; for (const s of edit) for (const f of t.sections[s]) if (!f.sys) out[f.key] = data[f.key] ?? null; await act(() => api(`/api/record/${r.id}`, 'PUT', { data: out, version: r.version }), 'Saved'); } }, box, h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; err.replaceChildren(); read(); bar.classList.remove('hide'); } }, 'Cancel'), saveNote(edit.length))));
     bar.classList.add('hide');
   };
   const path = Object.entries(t.flow.states).filter(([k, s]) => (s.kind !== 'off' && s.kind !== 'bad') || k === r.status), at = path.findIndex(([k]) => k === r.status);
@@ -138,31 +148,33 @@ async function record(id) {
     v.actions.map((a) => h('button', { cls: /^(void|cancel|return|reject|obsolete|deactivate|fail|lose|nogo|suspend|out|retire)$/.test(a.action) ? 'danger' : r.type === 'page' ? '' : 'main', disabled: !!a.blocked, title: a.blocked, onclick: () => doStep(a) }, a.label)),
     makes.length ? h('select', { 'aria-label': 'Create a linked record', style: 'width:auto;max-width:230px', onchange: (e) => { const [x, f] = makes[e.target.value]; S.draft = { type: x.id, data: { [f.key]: f.many ? [r.id] : r.id }, refs: { [r.id]: r } }; if (r.type !== 'design_project' && r.data.project && x.sections && fieldsOf(x).some((y) => y.key === 'project')) { S.draft.data.project = r.data.project; S.draft.refs[r.data.project] = v.refs[r.data.project]; } go(`new-${x.id}`); } }, h('option', {}, 'Create linked…'), makes.map(([x], i) => h('option', { value: i }, x.name))) : null, v.canPrint || v.canExport ? btn('print', 'Print or download', () => outputDialog({ kind: 'record', id: r.id, title: r.number, print: v.canPrint, download: v.canExport })) : null);
   const blocked = v.actions.find((a) => a.blocked), groups = Object.groupBy ? Object.groupBy(v.linked, (x) => x.type) : v.linked.reduce((o, x) => ((o[x.type] ??= []).push(x), o), {});
-  read();
   const file = h('input', { type: 'file', cls: 'hide', onchange: async () => { const f = file.files[0]; if (!f) return; const x = await fetch(`/api/record/${r.id}/files?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f }); const j = await x.json(); if (x.ok) { toast('File attached'); route(); } else toast(j.error); } });
+  /** What every record has: links, files, and who did what. */
+  const about = () => [
+    { label: 'Linked records', count: v.linked.length, body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Linked records'), h('div', { cls: 'cols links' }, v.linked.length ? Object.entries(groups).map(([k, rs]) => h('details', { open: rs.length < 12 }, h('summary', {}, `${T[k]?.name ?? k} (${rs.length})`), h('ul', { cls: 'list' }, rs.map((x) => h('li', {}, recLink(x, 't'), badge(x.type, x.status)))))) : h('p', { cls: 'soft small' }, 'Nothing links here yet.'))) },
+    { label: 'Files', count: v.attachments.length, body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Files'), v.attachments.length ? h('ul', { cls: 'list' }, v.attachments.map((a) => h('li', {}, h('a', { href: `/api/file/${a.id}` }, a.name), h('div', { cls: 'small soft' }, `${a.user_name}, ${when(a.at)}`)))) : h('p', { cls: 'soft small' }, 'No files.'), edit.length && !PRE ? h('button', { cls: 'noprint', onclick: () => file.click() }, 'Attach file') : null, file) },
+    { label: 'History', body: h('div', { cls: 'cols two' }, h('div', {}, card('Signatures', v.signatures.length ? h('ul', { cls: 'list' }, v.signatures.map((s) => h('li', {}, h('strong', {}, s.user_name), ` · ${s.meaning}`, h('div', { cls: 'small soft' }, when(s.at), s.comment ? `: ${s.comment}` : '')))) : h('p', { cls: 'soft small' }, 'Not signed yet.')), v.revisions.length > 1 ? card('Revisions', h('ul', { cls: 'list' }, v.revisions.map((x) => h('li', {}, h('a', { href: `#r-${x.id}` }, `Revision ${x.rev}`), ' ', badge(x.type, x.status))))) : null), card('Audit trail', h('ul', { cls: 'list' }, v.audit.map((a) => h('li', {}, h('strong', {}, a.user_name), ` · ${a.action}`, h('div', { cls: 'small soft' }, when(a.at)), a.detail.changes ? Object.entries(a.detail.changes).map(([k, [x, y]]) => { const f = fieldsOf(t).find((q) => q.key === k), s = (z) => (z === null ? 'empty' : typeof z === 'object' ? 'list' : f?.type === 'user' ? USERS[z]?.name : f?.type === 'ref' ? v.refs[z]?.number ?? `#${z}` : String(z).slice(0, 80)); return h('div', { cls: 'small' }, `${f?.label ?? k}: ${s(x)} → ${s(y)}`); }) : null, a.detail.note || a.detail.comment ? h('div', { cls: 'small' }, a.detail.note ?? a.detail.comment) : null))))) },
+  ];
+  read();
   return [crumbs(t, true),
     h('div', { cls: 'head', style: 'margin-bottom:12px' }, h('div', {}, h('h1', {}, r.title), h('p', { cls: 'soft', style: 'margin:6px 0 0' }, `${r.number}, revision ${r.rev} `, badge(r.type, r.status)))),
     h('ol', { cls: 'steps' }, path.map(([, s], i) => h('li', { cls: i === at ? 'now' : i < at ? 'was' : '', 'aria-current': i === at ? 'step' : null }, s.label))), err, bar,
     blocked ? h('p', { cls: 'small soft' }, `"${blocked.label}" is waiting: ${blocked.blocked}`) : null,
-    h('div', { cls: 'rec' }, h('div', {}, v.design ? projectPanel(v, body) : [panel(v), body]), h('aside', { cls: 'cardbox' },
-      h('h3', {}, 'Signatures'), v.signatures.length ? h('ul', { cls: 'list' }, v.signatures.map((s) => h('li', {}, h('strong', {}, s.user_name), ` · ${s.meaning}`, h('div', { cls: 'small soft' }, when(s.at), s.comment ? `: ${s.comment}` : '')))) : h('p', { cls: 'soft small' }, 'Not signed yet.'),
-      h('h3', {}, 'Linked records'), v.linked.length ? Object.entries(groups).map(([k, rs]) => h('details', { open: rs.length < 6 && !v.design }, h('summary', {}, `${T[k]?.name ?? k} (${rs.length})`), h('ul', { cls: 'list' }, rs.map((x) => h('li', {}, recLink(x, 't'), badge(x.type, x.status)))))) : h('p', { cls: 'soft small' }, 'Nothing links here yet.'),
-      v.revisions.length > 1 ? [h('h3', {}, 'Revisions'), h('ul', { cls: 'list' }, v.revisions.map((x) => h('li', {}, h('a', { href: `#r-${x.id}` }, `Revision ${x.rev}`), ' ', badge(x.type, x.status))))] : null,
-      h('h3', {}, 'Files'), v.attachments.length ? h('ul', { cls: 'list' }, v.attachments.map((a) => h('li', {}, h('a', { href: `/api/file/${a.id}` }, a.name), h('div', { cls: 'small soft' }, `${a.user_name}, ${when(a.at)}`)))) : h('p', { cls: 'soft small' }, 'No files.'), edit.length && !PRE ? h('button', { cls: 'noprint', onclick: () => file.click() }, 'Attach file') : null, file,
-      h('h3', {}, 'Audit trail'), h('details', {}, h('summary', {}, `${v.audit.length} ${v.audit.length === 1 ? 'entry' : 'entries'}`), h('ul', { cls: 'list' }, v.audit.map((a) => h('li', {}, h('strong', {}, a.user_name), ` · ${a.action}`, h('div', { cls: 'small soft' }, when(a.at)), a.detail.changes ? Object.entries(a.detail.changes).map(([k, [x, y]]) => { const f = fieldsOf(t).find((q) => q.key === k), s = (z) => (z === null ? 'empty' : typeof z === 'object' ? 'list' : f?.type === 'user' ? USERS[z]?.name : f?.type === 'ref' ? v.refs[z]?.number ?? `#${z}` : String(z).slice(0, 80)); return h('div', { cls: 'small' }, `${f?.label ?? k}: ${s(x)} → ${s(y)}`); }) : null, a.detail.note || a.detail.comment ? h('div', { cls: 'small' }, a.detail.note ?? a.detail.comment) : null)))))),
+    body,
   ];
 }
-/** Live views on key records: design history, genealogy, issued material, supplier card. */
+/** Live views on key records, as tabs: genealogy, issued material, supplier card. */
 function panel(v) {
   const L = (id) => (v.refs[id] ? recLink(v.refs[id]) : null), many = (ids) => (ids.length ? ids.map((x, i) => [i ? h('br') : null, L(x)]) : h('span', { cls: 'st bad' }, 'Missing')), ok = (b) => h('span', { cls: `st ${b ? 'done' : 'open'}` }, b ? '✓ Passed' : 'Open');
   if (v.trace) {
     const node = (n) => h('li', {}, L(n.lot), ' ', badge('lot', v.refs[n.lot].status), h('div', { cls: 'small soft' }, n.qty ? `${fmt(n.qty)} used · ` : '', n.supplier ? ['Supplier: ', L(n.supplier), ' · '] : null, n.source ? ['From ', L(n.source)] : null), n.parts.length ? h('ul', {}, n.parts.map(node)) : null);
-    return [h('section', { cls: 'cardbox' }, h('h2', {}, 'Backward: what is in this lot'), h('div', { cls: 'tree' }, h('ul', {}, node(v.trace.back)))),
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'Forward: where it went'), v.trace.used.map((u) => h('p', {}, `${fmt(u.qty)} used in `, L(u.work_order), u.lots.length ? [' → ', u.lots.map((x) => L(x))] : null)), v.trace.shipments.length ? h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Customer', 'Lot', 'Qty', 'Record', 'Date'].map((x) => h('th', {}, x)))), h('tbody', {}, v.trace.shipments.map((s) => h('tr', {}, h('td', {}, L(s.customer)), h('td', {}, L(s.lot)), h('td', {}, fmt(s.qty)), h('td', {}, L(s.ref)), h('td', { cls: 'nw' }, day(s.date))))))) : h('p', { cls: 'soft' }, 'Not shipped to any customer.')),
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'Stock movements'), h('div', { cls: 'scroll' }, h('table', {}, h('tbody', {}, v.moves.map((m) => h('tr', {}, h('td', {}, when(m.at)), h('td', {}, m.kind), h('td', { cls: 'num' }, `${m.qty > 0 ? '+' : ''}${fmt(m.qty)}`), h('td', {}, L(m.ref_id))))))))];
+    return [{ label: 'Traceability', body: [h('section', { cls: 'cardbox' }, h('h2', {}, 'Backward: what is in this lot'), h('div', { cls: 'tree' }, h('ul', {}, node(v.trace.back)))),
+      h('section', { cls: 'cardbox' }, h('h2', {}, 'Forward: where it went'), v.trace.used.map((u) => h('p', {}, `${fmt(u.qty)} used in `, L(u.work_order), u.lots.length ? [' → ', u.lots.map((x) => L(x))] : null)), v.trace.shipments.length ? h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Customer', 'Lot', 'Qty', 'Record', 'Date'].map((x) => h('th', {}, x)))), h('tbody', {}, v.trace.shipments.map((s) => h('tr', {}, h('td', {}, L(s.customer)), h('td', {}, L(s.lot)), h('td', {}, fmt(s.qty)), h('td', {}, L(s.ref)), h('td', { cls: 'nw' }, day(s.date))))))) : h('p', { cls: 'soft' }, 'Not shipped to any customer.'))] },
+      { label: 'Stock movements', body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Stock movements'), h('div', { cls: 'scroll' }, h('table', {}, h('tbody', {}, v.moves.map((m) => h('tr', {}, h('td', {}, when(m.at)), h('td', {}, m.kind), h('td', { cls: 'num' }, `${m.qty > 0 ? '+' : ''}${fmt(m.qty)}`), h('td', {}, L(m.ref_id)))))))) }];
   }
-  if (v.issued?.length) return h('section', { cls: 'cardbox' }, h('h2', {}, 'Material used'), h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', {}, 'Lot'), h('th', { cls: 'num' }, 'Net issued'))), h('tbody', {}, v.issued.map((m) => h('tr', {}, h('td', {}, recLink(m.item)), h('td', {}, L(m.lot_id)), h('td', { cls: 'num' }, fmt(m.qty))))))));
-  if (v.card) return h('section', { cls: 'cardbox' }, h('h2', {}, 'Live scorecard'), h('div', { cls: 'kpis' }, [['Orders', v.card.orders, ''], ['Receipts', v.card.receipts, ''], ['Lots accepted', v.card.quality, '%'], ['Delivered on time', v.card.delivery, '%']].map(([l, n, u]) => h('a', {}, h('span', {}, l), h('b', {}, n === null ? '–' : `${n}${u}`)))));
+  if (v.issued?.length) return [{ label: 'Material used', body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Material used'), h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', {}, 'Lot'), h('th', { cls: 'num' }, 'Net issued'))), h('tbody', {}, v.issued.map((m) => h('tr', {}, h('td', {}, recLink(m.item)), h('td', {}, L(m.lot_id)), h('td', { cls: 'num' }, fmt(m.qty)))))))) }];
+  if (v.card) return [{ label: 'Live scorecard', body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Live scorecard'), h('div', { cls: 'kpis' }, [['Orders', v.card.orders, ''], ['Receipts', v.card.receipts, ''], ['Lots accepted', v.card.quality, '%'], ['Delivered on time', v.card.delivery, '%']].map(([l, n, u]) => h('a', {}, h('span', {}, l), h('b', {}, n === null ? '–' : `${n}${u}`))))) }];
+  return [];
 }
 async function clauses() {
   const d = await api('/api/clauses');

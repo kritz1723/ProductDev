@@ -98,13 +98,38 @@ function printBlob(blob) {
 }
 
 /* ---------- look ---------- */
+const lastTab = {}; let tabNo = 0;
+export const openTab = (key, label) => { lastTab[key] = label; };
+/** A side menu for a tab that holds several sections: lists them, jumps to one, and marks the one in view. */
+let watch;
+function sideMenu(panel) {
+  watch?.disconnect(); $('.parts', panel)?.remove(); const heads = [...panel.querySelectorAll('h2:not(.sect), .filepart h3, .links summary')]; panel.classList.toggle('sided', heads.length > 1); if (heads.length < 2) return;
+  let hold = 0; const mark = (i) => links.forEach((b, j) => { if (i === j) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const links = heads.map((x, i) => h('button', { type: 'button', onclick: () => { hold = Date.now() + 900; const d = x.closest('details'); if (d) d.open = true; (x.closest('.filepart, details') ?? x.closest('.cardbox') ?? x).scrollIntoView({ block: 'start' }); mark(i); } }, x.textContent));
+  panel.prepend(h('div', { cls: 'parts', role: 'navigation', 'aria-label': 'Sections in this tab' }, h('p', {}, 'In this tab'), links)); mark(0);
+  watch = new IntersectionObserver((seen) => { const x = seen.find((y) => y.isIntersecting); if (x && Date.now() > hold) mark(heads.indexOf(x.target)); }, { rootMargin: '-70px 0px -65% 0px' }); heads.forEach((x) => watch.observe(x));
+}
+/** In-page tabs. items: [{ label, count, body }]. Every panel stays in the page, so a form keeps what was typed. key: remembers the open tab for this visit. */
+export function tabset(items, key) {
+  if (items.length < 2) return Object.assign(h('div', {}, items.map((x) => x.body)), { show() {}, now: () => items[0]?.label, flag() {} });
+  const n = ++tabNo, bar = h('div', { cls: 'tabs', role: 'tablist' }), first = Math.max(0, items.findIndex((x) => x.label === lastTab[key]));
+  const tabs = items.map((x, i) => h('button', { type: 'button', role: 'tab', id: `tab${n}-${i}`, 'aria-controls': `pan${n}-${i}`, onclick: () => show(i), onkeydown: (e) => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const j = (to + items.length) % items.length; show(j); tabs[j].focus(); } }, x.label, x.count ? h('span', { cls: 'count' }, x.count) : null));
+  const panels = items.map((x, i) => h('div', { cls: 'panel', role: 'tabpanel', id: `pan${n}-${i}`, 'aria-labelledby': `tab${n}-${i}` }, h('div', {}, x.body)));
+  let open = first; const show = (i) => { open = i; if (key) lastTab[key] = items[i].label; tabs.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; }); sideMenu(panels[i]); if (tabs[i].isConnected) tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  bar.append(...tabs); show(first);
+  // A browser cannot point at a wrong field in a closed tab, so open it first.
+  const box = h('div', { cls: 'tabset' }, bar, panels); let told = 0; box.addEventListener('invalid', (e) => { if (Date.now() - told < 300) return; told = Date.now(); const i = panels.findIndex((p) => p.contains(e.target)); if (i >= 0) show(i); }, true);
+  /** Marks the tabs with a problem and opens the first of them. */
+  const flag = (labels) => { tabs.forEach((b, i) => { const bad = labels.includes(items[i].label); b.classList.toggle('bad', bad); if (bad) b.title = 'Something to correct here'; else b.removeAttribute('title'); }); const i = items.findIndex((x) => labels.includes(x.label)); if (i >= 0) show(i); };
+  return Object.assign(box, { show: (label) => { const i = items.findIndex((x) => x.label === label); if (i >= 0) show(i); }, now: () => items[open].label, flag });
+}
 /** The way to a page, in the same levels as the menu: section, department, group, function. */
 export const crumbs = (t, inside) => h('p', { cls: 'crumb' }, [dept(t.dept)?.group, h('a', { href: `#d-${t.dept}` }, dept(t.dept)?.name), t.stage, inside && h('a', { href: `#t-${t.id}` }, t.name)].filter(Boolean).flatMap((x, i) => (i ? [' / ', x] : [x])));
 export const personal = () => { try { return JSON.parse(localStorage.getItem('look') ?? '{}'); } catch { return {}; } };
 export const setPersonal = (o) => { try { localStorage.setItem('look', JSON.stringify(o)); } catch { /* storage may be blocked */ } };
 export function applyLook(settings = st()) {
   const root = document.documentElement, mine = Object.fromEntries(Object.entries(personal()).filter(([k, v]) => FIELDS[k]?.personal && Object.hasOwn(FIELDS[k].options, v))), s = { ...settings, ...mine };
-  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'levels', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
+  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'levels', 'sections', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
   root.style.colorScheme = s.theme === 'system' ? '' : s.theme; root.style.setProperty('--brand', s.brand); return s;
 }
 /** Hover and focus notes on chart marks and cells. */
