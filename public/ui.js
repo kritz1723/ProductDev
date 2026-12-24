@@ -119,7 +119,7 @@ function divide(box, room) {
   const items = [...box.children].filter(seen), at = items.map((x) => x.getBoundingClientRect()), starts = [0]; let row = 0;
   for (let i = 1; i < items.length; i++) { if (at[i].top > at[row].top + 1) row = i; const s = starts.at(-1); if (row > s && at[i].bottom - at[s].top > room) starts.push(row); }
   if (starts.length < 2) return;
-  const s = paged.get(box) ?? {}, form = box.matches('.form, .rows tbody'), active = items.findIndex((x) => x.contains(document.activeElement)); paged.set(box, s);
+  const s = paged.get(box) ?? {}, form = box.matches('.form, dl, .rows tbody'), active = items.findIndex((x) => x.contains(document.activeElement)); paged.set(box, s);
   if (box.matches('.rows tbody') && s.n && items.length > s.n) s.i = items.length - 1; else if (active >= 0) s.i = active;
   s.n = items.length; s.i = Math.min(s.i ?? 0, items.length - 1);
   const page = starts.findLastIndex((x) => x <= s.i), to = starts[page + 1] ?? items.length; items.forEach((x, i) => x.classList.toggle('pg', i < starts[page] || i >= to));

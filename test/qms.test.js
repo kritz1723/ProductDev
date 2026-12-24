@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { seed, PASSWORD } from '../server/demo.js'; import { TYPES, MODULES } from '../server/modules/index.js'; import { CLAUSES } from '../server/clauses.js'; import { routes } from '../server/api.js'; import { makePrinter } from '../server/print.js'; import { addDays, today } from '../server/util.js';
-import { caseRecords, lastDay, qmsReport, recurrence, reportAdvice, signals } from '../modules/qms/logic.js'; import { QUESTIONS } from '../modules/qms/questions.js';
+import { caseRecords, lastDay, qmsReport, recurrence, reportAdvice, signals } from '../modules/qms/logic.js'; import { QUESTIONS } from '../modules/qms/questions.js'; import { EIGHT, LAYOUT, actionScore, luck, needed, pareto } from '../modules/qms/capa.js'; import { layoutOf } from '../shared/layout.js';
 const e = seed(join(mkdtempSync(join(tmpdir(), 'qms-')), 't.db')), U = Object.fromEntries(e.auth.list().map((u) => [u.username, u])), A = U.author, B = U.approver, T = today();
 const go = (r, a, u = B, comment = 'reason') => e.transition(u, r.id, a, { password: PASSWORD, comment });
 const refuses = (fn, re) => assert.throws(fn, (x) => { assert.match([x.message, ...(x.problems ?? [])].join(' | '), re); return true; });
@@ -73,4 +73,25 @@ test('QMS lists and the case file print, and rights are kept', () => {
   const role = e.rbac.save(null, 0, { name: 'Only capa', description: '', grants: { 't:capa': 'V' }, caps: [] }); assert.ok(role); const u = e.auth.create(null, { username: 'viewer', name: 'View Er', password: PASSWORD, roles: ['Only capa'], role_names: ['Only capa'], role_ids: [role.id] });
   const v = e.auth.list().find((x) => x.username === 'viewer') ?? u; refuses(() => pr.report(v, `case_${k.id}`, {}), /role does not allow|not found/); refuses(() => call('/api/qms', v), /does not include/);
   const o = call(`/api/record/${k.id}`, v); for (const s of k.data.sources) assert.equal(o.refs[s].title, 'Restricted');
+});
+
+/* ---------- 8D ---------- */
+const eight = (o = {}) => e.create(A, 'capa', { title: '8d', method: '8D', kind: 'Corrective', statement: 's', risk: 'Low', owner: A.id, due: addDays(T, 5), ...o });
+test('the 8D form holds every CAPA field once, D0 to D8', () => {
+  const t = TYPES.capa, keys = EIGHT.flatMap((x) => x.keys); assert.deepEqual([...keys].sort(), Object.keys(t.fields).sort()); assert.ok(EIGHT.every((x) => x.must.every((k) => x.keys.includes(k)))); assert.ok(LAYOUT.only.every((k) => t.fields[k]));
+  assert.deepEqual(layoutOf(t, { method: '8D' }).map(([k]) => k.slice(0, 2)), ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8']);
+  const short = layoutOf(t, {}); assert.ok(!short.flatMap(([, f]) => f).some((f) => f.key === 'team')); assert.ok(layoutOf(t, { team: [{ who: 1 }] }).flatMap(([, f]) => f).some((f) => f.key === 'team'), 'filled fields are never hidden'); assert.deepEqual(layoutOf(TYPES.nc, {}), Object.entries(TYPES.nc.sections));
+});
+test('an 8D cannot skip a discipline, a short CAPA can', () => {
+  const k = eight(); refuses(() => go(k, 'open'), /D1: name the team/); e.update(A, k.id, { team: [{ who: A.id, role: 'Leader' }] }); go(k, 'open');
+  e.update(A, k.id, { whys: [{ why: 'w', because: 'b' }], root_cause: 'x', extent: 'x' }); refuses(() => go(k, 'plan', A), /D2.*D3.*D4.*D5/); assert.equal(live(k).next[0].problems.length, 6);
+  const rest = { isnot: [{ ask: 'What', is: 'x' }], containment: [{ action: 'a', who: A.id }], escape_cause: 'e', proof: 'p', options: [{ action: 'a', effect: 5, sure: 4, ease: 2 }], choice: 'c' }; e.update(A, k.id, rest); assert.equal(e.get(k.id).data.options[0].score, 4.2); refuses(() => go(k, 'plan', A), /mark at least one/); e.update(A, k.id, { options: [{ action: 'a', chosen: 'Yes' }] }); go(k, 'plan', A);
+  e.update(A, k.id, { actions: [{ action: 'a', who: A.id, due: T, done: T, evidence: 'e' }], adverse: 'a', criteria: 'c', check_on: T, before_bad: 8, before_n: 200 }); refuses(() => go(k, 'implemented', A), /D7/); e.update(A, k.id, { prevent: [{ where: 'Suppliers', action: 'x' }] }); go(k, 'implemented', A);
+  e.update(A, k.id, { result: 'r', effective: 'Yes', after_bad: 10, after_n: 200 }); refuses(() => go(k, 'close'), /D8.*did not go down/); e.update(A, k.id, { after_bad: 1, after_n: 250, lessons: 'l' }); assert.ok(e.get(k.id).data.luck < 5); go(k, 'close'); assert.equal(e.get(k.id).status, 'closed');
+  const s = eight({ method: undefined }); go(s, 'open'); e.update(A, s.id, { whys: [{ why: 'w', because: 'b' }], root_cause: 'x', extent: 'x' }); go(s, 'plan', A);
+});
+test('CAPA tool calculations', () => {
+  assert.ok(Math.abs(luck(3, 4, 1, 4) - 17 / 70) < 1e-9, "Fisher's tea table"); assert.ok(Math.abs(luck(10, 10, 0, 10) - 1 / 184756) < 1e-12); assert.equal(luck(0, 10, 0, 10), 1); assert.equal(luck(5, 4, 0, 4), null); assert.equal(luck(1, 4, 0, undefined), null);
+  const p = pareto([{ label: 'a', value: 5 }, { label: 'b', value: 80 }, { label: 'c', value: 15 }, { label: 'd', value: 0 }]); assert.deepEqual(p.map((x) => [x.label, x.vital]), [['b', true], ['c', false], ['a', false]]); assert.equal(p[2].sum, 1);
+  assert.equal(needed({}), 'open'); assert.equal(needed({ harm: 'Yes' }), 'capa'); const no = { harm: 'No', failed: 'No', major: 'No', often: 'No', wide: 'No' }; assert.equal(needed(no), 'correct'); assert.equal(needed({ ...no, often: 'Yes' }), 'look'); assert.equal(needed({ ...no, often: 'Yes', wide: 'Yes' }), 'capa'); assert.equal(actionScore({ effect: 5, sure: 5, ease: 5 }), 5); assert.equal(actionScore({ effect: 5 }), undefined);
 });

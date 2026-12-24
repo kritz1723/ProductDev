@@ -24,7 +24,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 const copy = (from, to) => cpSync(join(root, from), join(out, to), { recursive: true });
 for (const f of ['app.js', 'ui.js', 'editor.js', 'admin.js', 'style.css', 'fonts']) copy(`public/${f}`, f);
 copy('shared', 'shared'); copy('server/sampling.js', 'sampling.js'); copy('server/fonts', 'fonts');
-for (const f of ['design/logic.js', 'design/screen.js', 'qms/logic.js', 'qms/screen.js', 'qms/rules.js', 'qms/questions.js']) copy(`modules/${f}`, `modules/${f}`);
+for (const f of ['design/logic.js', 'design/screen.js', 'qms/logic.js', 'qms/capa.js', 'qms/screen.js', 'qms/rules.js', 'qms/questions.js']) copy(`modules/${f}`, `modules/${f}`);
 for (const f of ['index.html', 'preview.js']) copy(`demo/${f}`, f);
 writeFileSync(join(out, 'data.json'), `[\n${data.join(',\n')}\n]`);
 console.log(`Demo built in ${out}`);

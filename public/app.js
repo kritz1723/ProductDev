@@ -1,8 +1,9 @@
 import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, errBox, fieldsOf, fmt, go, h, heading, icon, iconBtn, isoLocal, nice, crumbs, reveal, optLab, optVal, outputDialog, recLink, renderBlocks, tabset, toast, when } from './ui.js';
 import { blocksInput } from './editor.js';
-import { canSeeBoard, qmsHome, qmsTabs, qmsTools } from './modules/qms/screen.js';
+import { capaTools, canSeeBoard, qmsHome, qmsTabs, qmsTools } from './modules/qms/screen.js';
 import { canSeeDesign, designHome, designTools, manyPage, projectTabs, riskMatrix } from './modules/design/screen.js';
 import { designPage, rolePage, rolesPage, usersPage } from './admin.js';
+import { layoutOf } from './shared/layout.js';
 import { toBlocks } from './shared/sheet.js';
 let M, T, USERS;
 
@@ -66,6 +67,13 @@ const formTabs = (secs, data, refs, needs, open) => {
   const box = tabset(secs.map(([k, fs]) => ({ label: k, body: formSection(k, fs, data, refs, needs) }))); if (open) box.show(open);
   box.wrong = (x) => { box.flag(secs.filter(([, fs]) => x.problems?.some((p) => fs.some((f) => p.startsWith(f.label)))).map(([k]) => k)); const lab = [...box.querySelectorAll('.form > div > .lab')].find((l) => x.problems?.some((p) => p.startsWith(l.firstChild.textContent))); if (lab) reveal(lab); }; return box;
 };
+/** The form of a record over the sections that can be edited. Another form chosen in it, such as 8D, redraws it. */
+function recordForm(t, sections, data, refs, needs, open) {
+  const by = t.layout?.by, box = h('div'), secs = () => layoutOf(t, data).map(([k, fs]) => [k, fs.filter((f) => sections.includes(f.section) && !f.sys)]).filter(([, fs]) => fs.length); let at, form;
+  const draw = (label) => { at = by && data[by]; form = formTabs(secs(), data, refs, needs, label); box.replaceChildren(form); };
+  if (by) box.addEventListener('change', () => { if (data[by] !== at) draw(secs().find(([, fs]) => fs.some((f) => f.key === by))?.[0]); });
+  draw(open); box.wrong = (x) => form.wrong(x); return box;
+}
 const saveNote = (n) => (n > 1 ? h('span', { cls: 'small soft tabnote' }, 'Saves all tabs together.') : null);
 
 /* ---------- pages ---------- */
@@ -112,12 +120,13 @@ async function listing(id) {
 async function creating(id) {
   const t = T[id]; if (!t?.canCreate) throw new Error('You cannot create this record.');
   const init = S.draft?.type === id ? S.draft : { data: {}, refs: {} }; S.draft = null;
-  const e = t.flow.states[t.flow.initial].edit, secs = Object.entries(t.sections).filter(([k]) => e === '*' || e.includes(k)), err = h('div');
+  const e = t.flow.states[t.flow.initial].edit, secs = Object.entries(t.sections).filter(([k]) => e === '*' || e.includes(k)), names = secs.map(([k]) => k), err = h('div');
   const today = isoLocal(new Date()).slice(0, 10), plus = (n, months) => { const d = new Date(`${today}T00:00:00Z`); if (months) d.setUTCMonth(d.getUTCMonth() + n); else d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, q = M.settings;
   // Time limits come from the company defaults and can be changed on the record.
   const limit = { nc: ['due', plus(q.ncDays)], capa: ['due', plus(q.capaDays)], complaint: ['due', plus(q.complaintDays)], document: ['review_by', plus(q.reviewMonths, true)] }[id]; if (limit) init.data[limit[0]] ??= limit[1];
   for (const f of secs.flatMap(([, x]) => x)) if (f.type === 'date' && f.req && ['date', 'received', 'reported', 'detected'].includes(f.key)) init.data[f.key] ??= today;
-  const box = formTabs(secs, init.data, init.refs);
+  if (id === 'capa') init.data.method ??= '8D';
+  const box = recordForm(t, names, init.data, init.refs);
   return [crumbs(t, true), heading(`New ${/^[A-Z]{2}/.test(t.name) ? t.name : t.name[0].toLowerCase() + t.name.slice(1)}`, t.desc), err,
     h('form', { onsubmit: async (ev) => { ev.preventDefault(); try { const r = await api(`/api/records/${id}`, 'POST', { data: init.data }); S.dirty = false; toast(`${r.number} saved`); go(`r-${r.id}`); } catch (x) { err.replaceChildren(errBox(x)); box.wrong(x); scrollTo(0, 0); } } }, box, h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; go(`t-${id}`); } }, 'Cancel'), saveNote(secs.length)))];
 }
@@ -132,12 +141,12 @@ async function record(id) {
   const read = () => {
     const pages = fieldsOf(t).filter((f) => f.type === 'blocks');
     const parts = [...pages.filter((f) => !nice(r.data[f.key]) || edit.includes(Object.keys(t.sections).find((s) => t.sections[s].includes(f)))).map((f) => ({ label: f.label, body: h('section', { cls: 'cardbox' }, nice(r.data[f.key]) ? h('div', { cls: 'empty' }, h('p', {}, 'There is no content yet.'), btn('plus', 'Write or add a table', () => editing())) : renderBlocks(r.data[f.key])) })),
-      ...Object.entries(t.sections).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([, fs]) => fs.length).map(([s, fs]) => ({ label: pages.length ? `${s} details` : s, body: h('section', { cls: 'cardbox' }, h('h2', { cls: v.design ? '' : 'sect' }, v.design ? 'Project details' : pages.length ? `${s} details` : s), !edit.includes(s) && fs.every((f) => nice(r.data[f.key])) ? h('p', { cls: 'soft' }, 'Nothing recorded here yet.') : h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs)))))) }))];
+      ...layoutOf(t, r.data).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([, fs]) => fs.length).map(([s, fs]) => ({ label: pages.length ? `${s} details` : s, body: h('section', { cls: 'cardbox' }, h('h2', { cls: v.design || t.layout?.forms[r.data[t.layout.by]] ? '' : 'sect' }, v.design ? 'Project details' : pages.length ? `${s} details` : s), !fs.some((f) => edit.includes(f.section)) && fs.every((f) => nice(r.data[f.key])) ? h('p', { cls: 'soft' }, 'Nothing recorded here yet.') : h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs)))))) }))];
     // A project shows its own workspace; its fields are part of the overview.
     wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : v.qms ? qmsTabs(v, parts) : [...parts, ...panel(v)]), ...about()], `r${r.id}`); body.replaceChildren(shown);
   };
   const editing = () => {
-    const data = structuredClone(r.data), refs = { ...v.refs }, box = formTabs(edit.map((s) => [s, t.sections[s]]), data, refs, needs, shown.now()); wrong = box.wrong;
+    const data = structuredClone(r.data), refs = { ...v.refs }, box = recordForm(t, edit, data, refs, needs, shown.querySelector('.panel:not([hidden]) .parts [aria-current]')?.textContent ?? shown.now()); wrong = box.wrong;
     body.replaceChildren(h('form', { onsubmit: async (e) => { e.preventDefault(); const out = {}; for (const s of edit) for (const f of t.sections[s]) if (!f.sys) out[f.key] = data[f.key] ?? null; await act(() => api(`/api/record/${r.id}`, 'PUT', { data: out, version: r.version }), 'Saved'); } }, box, h('div', { cls: 'row' }, h('button', { cls: 'main' }, 'Save'), h('button', { type: 'button', onclick: () => { S.dirty = false; err.replaceChildren(); read(); bar.classList.remove('hide'); } }, 'Cancel'), saveNote(edit.length))));
     bar.classList.add('hide');
   };
@@ -197,7 +206,7 @@ async function toolbox() {
     { label: 'AQL sampling', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'AQL sampling'), h('p', { cls: 'soft small' }, 'Single sampling, normal inspection, general level II, after ISO 2859-1. Confirm against your copy of the standard.'), h('div', { cls: 'form' }, h('div', {}, h('label', { for: 'aql-lot' }, 'Lot size'), lot), h('div', {}, h('label', { for: 'aql-v' }, 'AQL %'), aql)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: calc }, 'Find plan')), out) },
     { label: 'Process capability', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'Process capability'), h('label', { for: 'cpk-v', cls: 'lab' }, 'Measurements in time order'), vals, h('div', { cls: 'form', style: 'margin-top:10px' }, h('div', {}, h('label', { for: 'cpk-l' }, 'Lower limit'), lo), h('div', {}, h('label', { for: 'cpk-u' }, 'Upper limit'), hi)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: cap }, 'Calculate')), out2) },
     { label: 'Risk matrix', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'Risk matrix, all projects'), riskMatrix(risks)) },
-    ...designTools(), ...qmsTools(),
+    ...designTools(), ...qmsTools(), capaTools(),
     { label: 'Tools in records', body: h('div', { cls: 'funcs' }, [['capa', '5-Why and 6M', 'Root cause analysis inside every CAPA.'], ['fmea', 'FMEA', 'Failure modes with RPN before and after action.'], ['concept', 'Concept selection', 'Concepts scored against weighted criteria.'], ['supplier_eval', 'Supplier scorecard', 'Quality, delivery and service, weighted.'], ['production_plan', 'MRP', 'Demand exploded into shortages.'], ['supplier_bill', 'Three-way match', 'Order, receipt and bill compared.'], ['test_method', 'Gauge R&R', 'Record of measurement system studies.'], ['market_study', 'Kano', 'Classify what users need.'], ['cost_of_quality', 'Cost of quality', 'Prevention, appraisal and failure costs.']].filter(([k]) => T[k]).map(([k, a, b]) => h('a', { cls: 'func', href: `#t-${k}` }, h('strong', {}, a), h('p', {}, b)))) }], 'tools')];
 }
 async function auditPage() {

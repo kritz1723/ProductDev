@@ -1,8 +1,9 @@
 // QMS: what stops a step, and what follows from it. The guards also run in the browser demo.
 import { RISK_HIGH, clauseList, lastDay, plusDays, qmsDerive, reportAdvice, suggestProgramme } from './logic.js';
+import { capaDerive, lacks, luck } from './capa.js';
 import { QUESTIONS } from './questions.js';
 
-export const derive = qmsDerive;
+export const derive = { ...qmsDerive, capa: capaDerive };
 const yes = (v) => v === 'Yes', SERIOUS = ['Serious injury', 'Death'];
 
 export const guards = {
@@ -25,9 +26,10 @@ export const guards = {
     const rw = c.pointing(r.id, 'rework', 'nc').filter((x) => x.status === 'completed').at(-1); if (!rw) { fail('Rework is not completed'); return; }
     if (!c.pointing(rw.id, 'inspection', 'source').some((i) => i.status === 'accepted')) fail('Re-inspection after rework is not accepted');
   },
-  'capa.plan': (c, r, fail) => { if (r.data.causes?.length && !r.data.causes.some((x) => x.verdict === 'Root cause')) fail('No possible cause is marked "Root cause"'); },
-  'capa.implemented': (c, r, fail) => { r.data.actions.forEach((a) => { if (!a.done || !a.evidence) fail(`Action "${a.action}" needs a done date and evidence`); }); },
-  'capa.close': (c, r, fail) => { if (!yes(r.data.effective)) fail('Not effective: send it back to investigation'); if (c.today < r.data.check_on) fail(`The effectiveness check is planned for ${r.data.check_on}`); },
+  'capa.open': (c, r, fail) => lacks(r.data, ['team'], fail),
+  'capa.plan': (c, r, fail) => { lacks(r.data, ['team', 'isnot', 'containment', 'escape_cause', 'proof', 'options', 'choice'], fail); if (r.data.method === '8D' && r.data.options?.length && !r.data.options.some((x) => yes(x.chosen))) fail('D5: mark at least one action as chosen'); if (r.data.causes?.length && !r.data.causes.some((x) => x.verdict === 'Root cause')) fail('No possible cause is marked "Root cause"'); },
+  'capa.implemented': (c, r, fail) => { r.data.actions.forEach((a) => { if (!a.done || !a.evidence) fail(`Action "${a.action}" needs a done date and evidence`); }); lacks(r.data, ['prevent'], fail); },
+  'capa.close': (c, r, fail) => { lacks(r.data, ['lessons'], fail); const d = r.data, p = luck(d.before_bad, d.before_n, d.after_bad, d.after_n); if (p !== null && yes(d.effective) && d.after_bad / d.after_n >= d.before_bad / d.before_n) fail('The share of faulty units did not go down, so the CAPA is not effective'); if (!yes(r.data.effective)) fail('Not effective: send it back to investigation'); if (c.today < r.data.check_on) fail(`The effectiveness check is planned for ${r.data.check_on}`); },
   'audit_program.submit': (c, r, fail) => {
     r.data.rows.forEach((x, i) => { const at = `Row ${i + 1}`, bad = clauseList(x.clauses).filter((k) => !QUESTIONS[k]); if (bad.length) fail(`${at}: clause ${bad.join(', ')} is not known`); if (!x.lead) fail(`${at}: choose a lead auditor`); else if (c.deptsOf(x.lead)[x.department]) fail(`${at}: the lead auditor belongs to the audited department`); if (!x.planned.startsWith(String(r.data.year))) fail(`${at}: the date is not in ${r.data.year}`); });
   },
@@ -67,7 +69,7 @@ export const effects = {
   },
   'audit.report': (c, r) => {
     const boss = c.managersOf(r.data.kind === 'Supplier' ? 'purchase' : r.data.department)[0]?.id ?? r.data.lead;
-    for (const f of r.data.findings ?? []) if (['Major', 'Minor'].includes(f.grade)) c.create('capa', { title: `${f.clause}: ${f.finding}`.slice(0, 480), kind: 'Corrective', sources: [r.id], statement: `Audit finding (${f.grade}) against ${f.clause}: ${f.finding}`, risk: f.grade === 'Major' ? 'High' : 'Medium', owner: boss, due: plusDays(c.today, f.grade === 'Major' ? 30 : 60) });
+    for (const f of r.data.findings ?? []) if (['Major', 'Minor'].includes(f.grade)) c.create('capa', { title: `${f.clause}: ${f.finding}`.slice(0, 480), kind: 'Corrective', sources: [r.id], ...(f.grade === 'Major' && { method: '8D' }), statement: `Audit finding (${f.grade}) against ${f.clause}: ${f.finding}`, risk: f.grade === 'Major' ? 'High' : 'Medium', owner: boss, due: plusDays(c.today, f.grade === 'Major' ? 30 : 60) });
   },
   'complaint.assess': (c, r) => {
     if (!yes(r.data.reportable) || c.pointing(r.id, 'vigilance', 'complaint').length) return;

@@ -296,7 +296,7 @@ export const effects = {
   },
   'maintenance_order.complete': (c, r) => { const e = c.get(r.data.equipment); if (r.data.kind === 'Preventive' && e.data.pm_months) c.patch(e.id, { pm_due: addMonths(r.data.done, e.data.pm_months) }, r.number); if (yes(r.data.requalify) && e.status === 'active') c.setStatus(e.id, 'out', `${r.number}: requalification needed`); },
   'nc.raise': (c, r) => { if (r.data.lot) settleLot(c, r.data.lot, `${r.number} raised`); },
-  'nc.dispose': (c, r) => { if (yes(r.data.capa_needed) && !r.data.capa) { const k = c.create('capa', { title: r.title, kind: 'Corrective', sources: [r.id], statement: r.data.description, risk: { Critical: 'High', Major: 'Medium', Minor: 'Low' }[r.data.severity], owner: c.user.id, due: addDays(c.today, c.settings.capaDays) }); c.patch(r.id, { capa: k.id }); } },
+  'nc.dispose': (c, r) => { if (yes(r.data.capa_needed) && !r.data.capa) { const k = c.create('capa', { title: r.title, kind: 'Corrective', sources: [r.id], ...(r.data.severity === 'Critical' && { method: '8D' }), statement: r.data.description, risk: { Critical: 'High', Major: 'Medium', Minor: 'Low' }[r.data.severity], owner: c.user.id, due: addDays(c.today, c.settings.capaDays) }); c.patch(r.id, { capa: k.id }); } },
   'nc.close': (c, r) => {
     const { lot, disposition, qty } = r.data; if (!lot) return;
     if (['Scrap', 'Return to supplier'].includes(disposition)) { const q = Math.min(qty ?? Infinity, c.get(lot).data.qty ?? 0); if (q > 0) c.move(lot, -q, disposition === 'Scrap' ? 'scrap' : 'return to supplier', r.id); if (!c.get(lot).data.qty) { c.setStatus(lot, 'rejected', `${r.number}: ${disposition}`); return; } }

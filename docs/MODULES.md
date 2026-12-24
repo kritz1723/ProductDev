@@ -32,7 +32,7 @@ The quality system core: documents, change, nonconformity, complaints, CAPA, aud
 | Record retention | 4.2.5 | Where each kind of record is kept, for how long and why. | Draft → In review → Approved |
 | Nonconformity | 8.3.1, 8.3.2, 8.3.3 | Contain, evaluate, dispose. Raising one puts the lot on hold. | Draft → Evaluation → Disposition approved → Closed |
 | Complaint | 8.2.2, 8.2.3, 7.2.3 | Evaluate, decide reportability, investigate, reply. Anyone can log one. | Received → Investigation → Closed |
-| CAPA | 8.5.2, 8.5.3, 8.5.1 | Root cause by 5-Why and 6M, action plan, and an effectiveness check against real recurrence. | Draft → Investigation → Action plan & implementation → Effectiveness check → Closed |
+| CAPA | 8.5.2, 8.5.3, 8.5.1 | The 8D form from D0 to D8, or a short form: root cause, actions, and an effectiveness check against real recurrence. | Draft → Investigation → Action plan & implementation → Effectiveness check → Closed |
 | Due-date extension | 8.5.2, 8.3.1 | More time for a CAPA, nonconformity, complaint or change, with a reason and an independent approval. | Draft → In review → Granted |
 | Improvement idea | 8.5.1 | Anyone can suggest a better way. Accepted ideas get an owner and a date. | New → Accepted → Done |
 | Audit programme | 8.2.4 | The year plan, weighted by risk and earlier results. Approving it opens the audits. | Draft → In review → Approved |

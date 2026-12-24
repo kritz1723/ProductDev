@@ -1,5 +1,6 @@
 // Turns records and registers into printable PDF pages and spreadsheet rows. Used by the server and by the browser preview.
 import { Pdf } from './pdf.js';
+import { formTitle, layoutOf } from './layout.js';
 import { calculate, display, textLines, toBlocks, trimSheet } from './sheet.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -95,14 +96,14 @@ const stamp = (o, s) => `Printed by ${o.by} on ${formatTime(o.at, s)}${o.copy ? 
 /** view: the record as the server returns it. o: { paper, landscape, signatures, links, files, history, by, at, copy } */
 export function recordPdf(assets, type, view, ctx, o) {
   const r = view.record, s = ctx.settings, state = type.flow.states[r.status], effective = state.kind === 'done', doc = Object.values(type.sections).flat().find((f) => f.type === 'blocks' && !isEmpty(r.data[f.key]));
-  const L = new Layout(assets, s, o, { title: r.title, number: `${r.data.code && type.fields?.code !== false ? `${r.data.code} · ` : ''}${r.number} rev ${r.rev}`, status: state.label, sub: type.name, mark: effective ? '' : state.kind === 'open' ? (state.label.length < 14 ? state.label : 'In progress') : state.label, stamp: stamp(o, s) });
+  const L = new Layout(assets, s, o, { title: r.title, number: `${r.data.code && type.fields?.code !== false ? `${r.data.code} · ` : ''}${r.number} rev ${r.rev}`, status: state.label, sub: formTitle(type, r.data), mark: effective ? '' : state.kind === 'open' ? (state.label.length < 14 ? state.label : 'In progress') : state.label, stamp: stamp(o, s) });
   L.para(r.title, { size: 18, bold: true, gap: 6 });
   L.pairs([['Record', `${type.name} ${r.number}, revision ${r.rev}`], ['Status', state.label], ['Created', `${view.createdBy}, ${formatTime(r.created_at, s)}`], ['Last change', formatTime(r.updated_at, s)]]);
   if (doc) { const last = view.signatures.at(-1); if (last && effective) L.pairs([['Approved by', last.user_name], ['Approved on', formatTime(last.at, s)]]); L.y += 4; L.blocks(r.data[doc.key]); }
-  for (const [name, fields] of Object.entries(type.sections)) {
+  for (const [name, fields] of layoutOf(type, r.data)) {
     const fs = fields.filter((f) => f !== doc && !isEmpty(r.data[f.key])); if (!fs.length) continue; L.heading(doc ? `${name} details` : name); let run = [];
     const flush = () => { L.pairs(run); run = []; };
-    for (const f of fs) { const v = r.data[f.key]; if (f.type === 'table') { flush(); L.para(f.label, { bold: true, size: 9, gap: 3 }); L.table([f.cols.map((c) => c.label), ...v.map((row) => f.cols.map((c) => plain(c, row[c.key], ctx)))], { right: f.cols.map((c, i) => (c.type === 'number' ? i : -1)).filter((i) => i >= 0) }); } else if (f.type === 'blocks') { flush(); L.blocks(v); } else if (f.type === 'area') { flush(); L.room(30); L.para(f.label, { size: 7.5, color: SOFT, gap: 0 }); L.para(plain(f, v, ctx)); } else run.push([f.label, plain(f, v, ctx)]); } flush();
+    for (const f of fs) { const v = r.data[f.key]; if (f.type === 'table') { flush(); L.room(64); L.para(f.label, { bold: true, size: 9, gap: 3 }); L.table([f.cols.map((c) => c.label), ...v.map((row) => f.cols.map((c) => plain(c, row[c.key], ctx)))], { right: f.cols.map((c, i) => (c.type === 'number' ? i : -1)).filter((i) => i >= 0) }); } else if (f.type === 'blocks') { flush(); L.blocks(v); } else if (f.type === 'area') { flush(); L.room(30); L.para(f.label, { size: 7.5, color: SOFT, gap: 0 }); L.para(plain(f, v, ctx)); } else run.push([f.label, plain(f, v, ctx)]); } flush();
   }
   if (o.signatures !== false) { L.heading('Electronic signatures'); if (view.signatures.length) L.table([['Name', 'Meaning', 'Date and time', 'Comment', 'Content hash'], ...view.signatures.map((x) => [x.user_name, x.meaning, formatTime(x.at, s), x.comment ?? '', x.content_hash.slice(0, 16)])]); else L.para('Not signed yet.', { color: SOFT }); }
   if (o.links && view.linked.length) { L.heading('Linked records'); L.table([['Number', 'Title', 'Status'], ...view.linked.map((x) => [x.number, x.title, ctx.stateLabel?.(x) ?? x.status])]); }
