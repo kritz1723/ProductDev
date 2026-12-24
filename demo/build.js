@@ -8,7 +8,7 @@ import { routes } from '../server/api.js';
 import { seed } from '../server/demo.js';
 import { createEngine } from '../server/engine.js';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, process.argv[2] ?? 'demo/dist'), tmp = mkdtempSync(join(tmpdir(), 'demo-')), db = join(tmp, 'demo.db');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'demo', 'dist'), tmp = mkdtempSync(join(tmpdir(), 'demo-')), db = join(tmp, 'demo.db');
 seed(db);
 const e = createEngine(db), user = e.auth.list().find((x) => x.username === 'approver'), admin = { ...user, admin: true }, data = [];
 const call = (path, query = {}, as = user) => { for (const r of routes) { const m = r.method === 'GET' && r.re.exec(path); if (m) return r.fn({ e, user: as, params: m.groups ?? {}, query }); } throw new Error(`No route ${path}`); };
