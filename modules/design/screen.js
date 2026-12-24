@@ -1,5 +1,5 @@
 // Design and Development screens: the department home, the project workspace, entry of many records at once, and design tools.
-import { S, $, api, crumbs, openTab, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
+import { S, $, api, crumbs, openTab, tabset, badge, btn, card, day, errBox, fmt, go, h, heading, outputDialog, recLink, toast } from '../../ui.js';
 import { readTables, sheetEditor } from '../../editor.js';
 import { calculate, newSheet } from '../../shared/sheet.js';
 import { FILE, MANY, PHASES, RISK_HIGH, riskLevel, sampleSize, toleranceStack, verdict } from './logic.js';
@@ -37,14 +37,14 @@ const phaseBars = (p) => p.phases.map((b) => ({ ...b, short: b.label }));
 export async function designHome() {
   const d = await api('/api/design');
   return [
-    d.projects.length ? d.projects.map((p) => h('section', { cls: 'cardbox project' }, h('div', {}, h('h2', {}, recLink(p)), h('p', { cls: 'small soft' }, `Led by ${S.USERS[p.owner]?.name ?? 'nobody'}${p.target ? `, transfer planned ${day(p.target)}` : ''} `, p.late ? h('span', { cls: 'st bad' }, 'Late') : null, p.issues ? h('span', { cls: 'st open' }, plural(p.issues, 'open issue')) : null), track(p.phase), covers(p.cover)),
-      h('div', {}, h('h3', {}, p.blockers.length ? `Before the ${PHASES[p.phase][1].toLowerCase()} gate` : `The ${PHASES[p.phase][1].toLowerCase()} gate`), p.blockers.length ? h('ul', { cls: 'todo' }, p.blockers.map((b) => h('li', {}, b)), p.more ? h('li', { cls: 'soft' }, h('a', { href: `#r-${p.id}` }, `and ${p.more} more`)) : null) : h('div', { cls: 'note good' }, 'Ready to sign.')))) : card('Projects', h('p', { cls: 'soft' }, 'No running project. Start one with the button above.')),
-    d.projects.length ? card('Timeline', timeline(d.projects.map((p) => ({ label: p.title, href: `#r-${p.id}`, bars: phaseBars(p.plan) })))) : null,
-    h('div', { cls: 'cols two' }, card('Risks in running projects', d.heat.length ? riskMatrix(d.heat) : h('p', { cls: 'soft' }, 'No risks recorded yet.')),
-      h('div', {}, card('Open design issues', d.issues.length ? h('ul', { cls: 'list' }, d.issues.slice(0, 6).map((r) => h('li', {}, recLink(r, 't'), h('span', { cls: 'small soft' }, h('span', { cls: `st ${r.severity === 'Minor' ? '' : 'bad'}` }, r.severity), ` ${r.project.title}`)))) : h('p', { cls: 'soft' }, 'None open.')),
-        card('Design changes in progress', d.changes.length ? h('ul', { cls: 'list' }, d.changes.slice(0, 6).map((r) => h('li', {}, recLink(r, 't'), badge(r.type, r.status), h('span', { cls: 'small soft' }, ` ${r.significance}`)))) : h('p', { cls: 'soft' }, 'None.')),
-        d.done.length ? card('Transferred to production', h('ul', { cls: 'list' }, d.done.slice(0, 6).map((r) => h('li', {}, recLink(r, 't'))))) : null)),
-  ];
+    { label: 'Projects', body: d.projects.length ? d.projects.map((p) => h('section', { cls: 'cardbox project' }, h('div', {}, h('h2', {}, recLink(p)), h('p', { cls: 'small soft' }, `Led by ${S.USERS[p.owner]?.name ?? 'nobody'}${p.target ? `, transfer planned ${day(p.target)}` : ''} `, p.late ? h('span', { cls: 'st bad' }, 'Late') : null, p.issues ? h('span', { cls: 'st open' }, plural(p.issues, 'open issue')) : null), track(p.phase), covers(p.cover)),
+      h('div', {}, h('h3', {}, p.blockers.length ? `Before the ${PHASES[p.phase][1].toLowerCase()} gate` : `The ${PHASES[p.phase][1].toLowerCase()} gate`), p.blockers.length ? h('ul', { cls: 'todo' }, p.blockers.map((b) => h('li', {}, b)), p.more ? h('li', { cls: 'soft' }, h('a', { href: `#r-${p.id}` }, `and ${p.more} more`)) : null) : h('div', { cls: 'note good' }, 'Ready to sign.')))) : card('Projects', h('p', { cls: 'soft' }, 'No running project. Start one with the button above.')) },
+    d.projects.length ? { label: 'Timeline', body: card('Timeline', timeline(d.projects.map((p) => ({ label: p.title, href: `#r-${p.id}`, bars: phaseBars(p.plan) })))) } : null,
+    { label: 'Risks', body: card('Risks in running projects', d.heat.length ? riskMatrix(d.heat) : h('p', { cls: 'soft' }, 'No risks recorded yet.')) },
+    { label: 'Issues and changes', count: d.issues.length + d.changes.length, body: [card('Open design issues', d.issues.length ? h('ul', { cls: 'list' }, d.issues.map((r) => h('li', {}, recLink(r, 't'), h('span', { cls: 'small soft' }, h('span', { cls: `st ${r.severity === 'Minor' ? '' : 'bad'}` }, r.severity), ` ${r.project.title}`)))) : h('p', { cls: 'soft' }, 'None open.')),
+        card('Design changes in progress', d.changes.length ? h('ul', { cls: 'list' }, d.changes.map((r) => h('li', {}, recLink(r, 't'), badge(r.type, r.status), h('span', { cls: 'small soft' }, ` ${r.significance}`)))) : h('p', { cls: 'soft' }, 'None.')),
+        d.done.length ? card('Transferred to production', h('ul', { cls: 'list' }, d.done.map((r) => h('li', {}, recLink(r, 't'))))) : null] },
+  ].filter(Boolean);
 }
 
 /* ---------- project workspace ---------- */
@@ -86,8 +86,8 @@ export async function manyPage(rest) {
   const file = h('input', { type: 'file', accept: '.xlsx,.csv,.tsv,.txt', cls: 'hide', onchange: async () => { try { const [s] = await readTables(file.files[0]); if (!s) throw new Error('The file has no table.'); sheet = s; changed(); draw(); toast('File loaded. Check it, then create the records.'); } catch (x) { err.replaceChildren(errBox(x)); } file.value = ''; } });
   draw();
   const help = (f) => (f.type === 'select' ? f.options.map((o) => o.label ?? o).join(', ') : f.type === 'user' ? 'Full name of a user' : f.type === 'ref' ? `Record numbers from this project, such as ${S.T[[].concat(f.target)[0]]?.prefix ?? 'UN'}-0001` : f.type === 'date' ? 'As 2026-12-31' : f.type === 'number' ? `${f.min} to ${f.max}` : 'Text');
-  return [crumbs(t, true), heading(`Add many: ${t.name}`, `For ${p.title}. Each row becomes one draft record. Type, paste from Excel, or load a file. If one row has a mistake, nothing is saved.`, btn('down', 'Excel or CSV file', () => file.click())), file, err, h('section', { cls: 'cardbox' }, box),
-    card('What goes in each column', h('dl', {}, fs.map((f) => h('div', {}, h('dt', { cls: f.req ? 'reqd' : '' }, f.label), h('dd', { cls: 'small' }, help(f)))))),
+  return [crumbs(t, true), heading(`Add many: ${t.name}`, `For ${p.title}. Each row becomes one draft record. Type, paste from Excel, or load a file. If one row has a mistake, nothing is saved.`, btn('down', 'Excel or CSV file', () => file.click())), file, err, tabset([{ label: 'Rows', body: h('section', { cls: 'cardbox' }, box) },
+    { label: 'What goes in each column', body: card('What goes in each column', h('dl', {}, fs.map((f) => h('div', {}, h('dt', { cls: f.req ? 'reqd' : '' }, f.label), h('dd', { cls: 'small' }, help(f)))))) }]),
     h('div', { cls: 'row' }, btn('', 'Create the records', async (e) => { const b = e.currentTarget; b.disabled = true; try { const made = await api(`/api/design/${p.id}/many/${type}`, 'POST', { cells: calculate(sheet.cells).map((r) => r.map((x) => String(x ?? ''))) }); S.dirty = false; toast(`${plural(made.length, 'record')} created: ${made[0]} to ${made.at(-1)}`); openTab(`r${p.id}`, { risk: 'Risks', design_task: 'Plan' }[type] ?? 'Trace matrix'); go(`r-${p.id}`); } catch (x) { err.replaceChildren(errBox(x)); scrollTo(0, 0); } b.disabled = false; }, 'main'), h('button', { onclick: () => go(`r-${p.id}`) }, 'Cancel'))];
 }
 
@@ -99,5 +99,5 @@ export function designTools() {
   const start = '25.00 0.05\n-12.00 0.03\n-8.00 0.02\n-4.80 0.04', parts = h('textarea', { id: 'ts-v', oninput: () => stack() }, start), res = h('div', { role: 'status', style: 'margin-top:10px' });
   const stack = () => { const list = parts.value.split('\n').filter((l) => l.trim()).map((l) => l.trim().split(/[\s;±]+/).map(Number)).map(([nominal, tol]) => ({ nominal, tol })), s = toleranceStack(list), x = (n) => n.toFixed(3); res.replaceChildren(s ? h('dl', {}, [['Gap', x(s.nominal)], ['Worst case', `${x(s.nominal - s.worst)} to ${x(s.nominal + s.worst)}`], ['Statistical (RSS)', `${x(s.nominal - s.rss)} to ${x(s.nominal + s.rss)}`]].map(([k, y]) => h('div', {}, h('dt', {}, k), h('dd', {}, h('strong', {}, y))))) : h('p', { cls: 'soft' }, 'Write one part per line: size, then tolerance.')); };
   calc(); stack();
-  return h('div', { cls: 'cols' }, card('Sample size for a test', h('p', { cls: 'soft small' }, 'For pass or fail results, exact binomial.'), h('div', { cls: 'form' }, cb, rb, fb), out), card('Tolerance stack', h('label', { for: 'ts-v', cls: 'lab' }, 'One part per line: size and ± tolerance. Use a minus to subtract.'), parts, res, h('p', { cls: 'soft small' }, 'RSS assumes centred, independent and normally distributed sizes.')));
+  return [{ label: 'Sample size', body: card('Sample size for a test', h('p', { cls: 'soft small' }, 'For pass or fail results, exact binomial.'), h('div', { cls: 'form' }, cb, rb, fb), out) }, { label: 'Tolerance stack', body: card('Tolerance stack', h('label', { for: 'ts-v', cls: 'lab' }, 'One part per line: size and ± tolerance. Use a minus to subtract.'), parts, res, h('p', { cls: 'soft small' }, 'RSS assumes centred, independent and normally distributed sizes.')) }];
 }

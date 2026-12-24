@@ -1,0 +1,21 @@
+# The working system on Render: one server with a permanent disk for the database.
+services:
+  - type: web
+    name: medqms
+    runtime: node
+    plan: starter # the free plan has no permanent disk, so records would be lost
+    buildCommand: node --version
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: "off" # a validated system changes only when someone decides so
+    numInstances: 1
+    disk:
+      name: records
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - { key: NODE_VERSION, value: 22.24.0 }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: SECURE_COOKIE, value: "1" }
+      - { key: DB_PATH, value: /var/data/qms.db }
+      - { key: BACKUP_DIR, value: /var/data/backup }

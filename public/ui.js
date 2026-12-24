@@ -100,22 +100,62 @@ function printBlob(blob) {
 /* ---------- look ---------- */
 const lastTab = {}; let tabNo = 0;
 export const openTab = (key, label) => { lastTab[key] = label; };
-/** A side menu for a tab that holds several sections: lists them, jumps to one, and marks the one in view. */
-let watch;
+/** A side menu for a tab that holds several sections: lists them and shows the chosen one. */
 function sideMenu(panel) {
-  watch?.disconnect(); $('.parts', panel)?.remove(); const heads = [...panel.querySelectorAll('h2:not(.sect), .filepart h3, .links summary')]; panel.classList.toggle('sided', heads.length > 1); if (heads.length < 2) return;
-  let hold = 0; const mark = (i) => links.forEach((b, j) => { if (i === j) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  const links = heads.map((x, i) => h('button', { type: 'button', onclick: () => { hold = Date.now() + 900; const d = x.closest('details'); if (d) d.open = true; (x.closest('.filepart, details') ?? x.closest('.cardbox') ?? x).scrollIntoView({ block: 'start' }); mark(i); } }, x.textContent));
-  panel.prepend(h('div', { cls: 'parts', role: 'navigation', 'aria-label': 'Sections in this tab' }, h('p', {}, 'In this tab'), links)); mark(0);
-  watch = new IntersectionObserver((seen) => { const x = seen.find((y) => y.isIntersecting); if (x && Date.now() > hold) mark(heads.indexOf(x.target)); }, { rootMargin: '-70px 0px -65% 0px' }); heads.forEach((x) => watch.observe(x));
+  $('.parts', panel)?.remove(); panel.querySelectorAll('.off').forEach((x) => x.classList.remove('off'));
+  const unit = (x) => x.closest('.filepart, details, .part, .cardbox') ?? x, all = [...panel.querySelectorAll('h2:not(.sect), .filepart h3, .links summary')], heads = all.filter((x) => !all.some((y) => y !== x && unit(x) !== unit(y) && unit(x).contains(unit(y))));
+  panel.classList.toggle('sided', heads.length > 1); if (heads.length < 2) return;
+  const pick = (i) => { panel.dataset.part = i; heads.forEach((x, j) => { const d = unit(x); d.classList.toggle('off', i !== j); if (i === j && d.tagName === 'DETAILS') d.open = true; if (i === j) links[j].setAttribute('aria-current', 'true'); else links[j].removeAttribute('aria-current'); }); refit(); };
+  const links = heads.map((x, i) => h('button', { type: 'button', onclick: () => pick(i) }, [...x.childNodes].map((y) => (y.className === 'count' ? ` (${y.textContent})` : y.textContent)).join('')));
+  panel.prepend(h('div', { cls: 'parts', role: 'navigation', 'aria-label': 'Sections in this tab' }, h('p', {}, 'In this tab'), links)); pick(Math.min(+(panel.dataset.part ?? 0), heads.length - 1));
 }
+
+/* ---------- no long pages ---------- */
+// Whatever is taller than the window is divided: tables, lists and forms into pages, anything else scrolls inside its own box.
+const paged = new WeakMap(); let due = 0;
+export const refit = () => { due ||= requestAnimationFrame(() => { due = 0; fit(); }); };
+const seen = (x) => x.getClientRects().length > 0;
+function divide(box, room) {
+  const items = [...box.children].filter(seen), at = items.map((x) => x.getBoundingClientRect()), starts = [0]; let row = 0;
+  for (let i = 1; i < items.length; i++) { if (at[i].top > at[row].top + 1) row = i; const s = starts.at(-1); if (row > s && at[i].bottom - at[s].top > room) starts.push(row); }
+  if (starts.length < 2) return;
+  const s = paged.get(box) ?? {}, form = box.matches('.form, .rows tbody'), active = items.findIndex((x) => x.contains(document.activeElement)); paged.set(box, s);
+  if (box.matches('.rows tbody') && s.n && items.length > s.n) s.i = items.length - 1; else if (active >= 0) s.i = active;
+  s.n = items.length; s.i = Math.min(s.i ?? 0, items.length - 1);
+  const page = starts.findLastIndex((x) => x <= s.i), to = starts[page + 1] ?? items.length; items.forEach((x, i) => x.classList.toggle('pg', i < starts[page] || i >= to));
+  const move = (d) => { s.i = s.starts[s.page + d]; fit(); };
+  if (!s.nav) { s.back = h('button', { type: 'button', onclick: () => move(-1) }, 'Previous'); s.next = h('button', { type: 'button', onclick: () => move(1) }, 'Next'); s.text = h('span', { cls: 'small soft', 'aria-live': 'polite' }); s.nav = h('div', { cls: 'row pager' }, s.back, s.text, s.next); }
+  Object.assign(s, { starts, page }); s.back.disabled = !page; s.next.disabled = page === starts.length - 1; s.nav.classList.remove('hide');
+  s.text.textContent = form ? `Part ${page + 1} of ${starts.length}` : `${starts[page] + 1}–${to} of ${items.length}`;
+  const after = box.tagName === 'TBODY' ? box.closest('.scroll') ?? box.parentNode : box; if (after.nextSibling !== s.nav) after.after(s.nav);
+}
+function fit() {
+  const main = $('main'); if (!main) return;
+  watcher.disconnect(); main.querySelectorAll('.pg').forEach((x) => x.classList.remove('pg')); main.querySelectorAll('.pager').forEach((x) => x.classList.add('hide'));
+  const old = [...main.querySelectorAll('.framed')].map((x) => [x, x.scrollTop]); old.forEach(([x]) => { x.classList.remove('framed'); x.style.maxHeight = ''; x.removeAttribute('tabindex'); });
+  const spare = $('.savebar', main) ? 84 : 20, over = () => Math.max(0, ...[...main.children].filter((x) => !x.matches('.savebar')).map((x) => x.getBoundingClientRect().bottom)) + scrollY + spare - innerHeight;
+  const tall = (sel, done) => [...main.querySelectorAll(sel)].filter((x) => !done.has(x) && seen(x)).map((x) => [x, x.getBoundingClientRect().height]).sort((a, b) => b[1] - a[1])[0];
+  const run = (sel, least, work) => { const done = new Set(); for (let i = 0; i < 24; i++) { const o = over(), t = o > 0 && tall(sel, done); if (!t || t[1] <= least) return; done.add(t[0]); work(t[0], Math.max(least, t[1] - o)); } };
+  run('tbody:not(.sheet *), ul.list, dl, .form, .funcs, .kpis, .paper', 200, (x, room) => divide(x, room - 72));
+  run('.cardbox, .parts, .sample, .note', 160, (x, room) => { x.classList.add('framed'); x.style.maxHeight = `${Math.floor(room)}px`; x.tabIndex = 0; });
+  old.forEach(([x, y]) => { x.scrollTop = y; }); watcher.observe($('#app'), { childList: true, subtree: true });
+}
+const watcher = new MutationObserver(refit); watcher.observe($('#app'), { childList: true, subtree: true });
+addEventListener('resize', refit); document.addEventListener('toggle', refit, true); document.fonts?.ready.then(refit);
+/** Turns to the page that holds an element, such as a field to correct. */
+export function reveal(el) {
+  for (let x = el; x; x = x.parentElement) { const s = paged.get(x.parentElement); if (s) s.i = [...x.parentElement.children].indexOf(x); }
+  fit();
+}
+document.addEventListener('invalid', (e) => reveal(e.target), true);
+
 /** In-page tabs. items: [{ label, count, body }]. Every panel stays in the page, so a form keeps what was typed. key: remembers the open tab for this visit. */
 export function tabset(items, key) {
   if (items.length < 2) return Object.assign(h('div', {}, items.map((x) => x.body)), { show() {}, now: () => items[0]?.label, flag() {} });
   const n = ++tabNo, bar = h('div', { cls: 'tabs', role: 'tablist' }), first = Math.max(0, items.findIndex((x) => x.label === lastTab[key]));
   const tabs = items.map((x, i) => h('button', { type: 'button', role: 'tab', id: `tab${n}-${i}`, 'aria-controls': `pan${n}-${i}`, onclick: () => show(i), onkeydown: (e) => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const j = (to + items.length) % items.length; show(j); tabs[j].focus(); } }, x.label, x.count ? h('span', { cls: 'count' }, x.count) : null));
   const panels = items.map((x, i) => h('div', { cls: 'panel', role: 'tabpanel', id: `pan${n}-${i}`, 'aria-labelledby': `tab${n}-${i}` }, h('div', {}, x.body)));
-  let open = first; const show = (i) => { open = i; if (key) lastTab[key] = items[i].label; tabs.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; }); sideMenu(panels[i]); if (tabs[i].isConnected) tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  let open = first; const show = (i) => { open = i; if (key) lastTab[key] = items[i].label; tabs.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; }); sideMenu(panels[i]); refit(); if (tabs[i].isConnected) tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   bar.append(...tabs); show(first);
   // A browser cannot point at a wrong field in a closed tab, so open it first.
   const box = h('div', { cls: 'tabset' }, bar, panels); let told = 0; box.addEventListener('invalid', (e) => { if (Date.now() - told < 300) return; told = Date.now(); const i = panels.findIndex((p) => p.contains(e.target)); if (i >= 0) show(i); }, true);
@@ -129,7 +169,7 @@ export const personal = () => { try { return JSON.parse(localStorage.getItem('lo
 export const setPersonal = (o) => { try { localStorage.setItem('look', JSON.stringify(o)); } catch { /* storage may be blocked */ } };
 export function applyLook(settings = st()) {
   const root = document.documentElement, mine = Object.fromEntries(Object.entries(personal()).filter(([k, v]) => FIELDS[k]?.personal && Object.hasOwn(FIELDS[k].options, v))), s = { ...settings, ...mine };
-  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'levels', 'sections', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
+  for (const k of ['font', 'textSize', 'corners', 'density', 'contrast', 'motion', 'menu', 'levels', 'lines', 'columns', 'required']) root.setAttribute(`data-${k.toLowerCase()}`, s[k]);
   root.style.colorScheme = s.theme === 'system' ? '' : s.theme; root.style.setProperty('--brand', s.brand); return s;
 }
 /** Hover and focus notes on chart marks and cells. */

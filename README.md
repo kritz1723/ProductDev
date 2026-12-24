@@ -24,6 +24,12 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 | `SECURE_COOKIE` | off | Set to `1` behind HTTPS |
 | `BACKUP_DIR` | `data/backup` | Target of `npm run backup`, which also checks the copy |
 
+## Put it online
+
+**The demo** shows the sample company and saves nothing. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same.
+
+**The working system** needs one server with a permanent disk, because all records are in one database file. Serverless hosts lose that file. `render.yaml` describes such a server for Render: create a Blueprint from this repository, then read the setup code in the service log and create the administrator at once. Copy the backups to another place regularly, since a backup on the same disk is lost with it.
+
 ## Pages, documents, print and download
 
 - **Pages** hold text and Excel-style tables: formulas, copy and paste from Excel, fill down, undo, and `.xlsx` or `.csv` import. Limits are 500 rows and 30 columns per table.
@@ -37,9 +43,9 @@ Each role grants View, Create, Edit, Approve, Export and Print per department. A
 
 ## Design defaults
 
-The menu has four levels: section, department, function group and function. Every page shows the same path above its title. A record opens in tabs, and a tab with several sections has a side menu that lists them.
+The menu has four levels: section, department, function group and function. Every page shows the same path above its title. There are no long pages: every page opens in tabs, a tab with several sections has a side menu that shows one at a time, and long tables, lists and forms are divided to fit the window.
 
-**Design defaults** in the menu sets brand, theme, typeface, sizes, corners, spacing, contrast, menu style and levels, record tabs, tables, forms, date and number formats, print layout and quality time limits for everyone. Each user can still choose their own theme, text size, spacing, contrast and movement.
+**Design defaults** in the menu sets brand, theme, typeface, sizes, corners, spacing, contrast, menu style and levels, tables, forms, date and number formats, print layout and quality time limits for everyone. Each user can still choose their own theme, text size, spacing, contrast and movement.
 
 ## How the departments connect
 
@@ -67,6 +73,7 @@ Examples of what the system refuses:
 | `server/print.js` | Files that leave the system, with their audit entries |
 | `shared/` | Formulas, PDF, Excel and design defaults, used by server and browser |
 | `public/` | Screens, drawn from the module definitions |
+| `demo/` | The demo for a plain web host |
 | `docs/MODULES.md` | Every function and the full clause table |
 | `docs/VALIDATION.md` | What you must do before using it for regulated records |
 

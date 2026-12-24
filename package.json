@@ -10,6 +10,7 @@
     "demo": "node --disable-warning=ExperimentalWarning server/demo.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "backup": "node --disable-warning=ExperimentalWarning server/backup.js",
+    "build:demo": "node --disable-warning=ExperimentalWarning demo/build.js",
     "docs": "node --disable-warning=ExperimentalWarning server/gen-docs.js"
   }
 }
