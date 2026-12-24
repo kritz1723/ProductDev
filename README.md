@@ -26,7 +26,7 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 
 ## Put it online
 
-**The demo** shows the sample company and saves nothing. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same.
+**The demo** shows the sample company and saves nothing. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same. For GitHub Pages, `npm run build:pages` writes it to `docs/demo`; commit that folder and let Pages serve `/docs`.
 
 **The working system** needs one server with a permanent disk, because all records are in one database file. Serverless hosts lose that file. `render.yaml` describes such a server for Render: create a Blueprint from this repository, then read the setup code in the service log and create the administrator at once. Copy the backups to another place regularly, since a backup on the same disk is lost with it.
 
