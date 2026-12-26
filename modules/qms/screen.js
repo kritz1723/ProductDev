@@ -1,32 +1,24 @@
 // QMS screens: the department home, the live tabs of its records, and its calculator.
-import { S, api, badge, bars, btn, card, day, go, h, isoLocal, outputDialog, recLink, tabset } from '../../ui.js';
+import { S, add, api, badge, bar, bars, btn, can, card, day, forward, go, h, isoLocal, late, linker, list, loop, mon, plural, print, recLink, soft, table, tabset, track } from '../../ui.js';
 import { riskMatrix } from '../design/screen.js';
 import { ASKS, BRANCHES, NEED, PATHS, actionScore, is8D, luck, needed, pareto, progress } from './capa.js';
 import { CAPA_PHASES, EVENTS, LIMITS, TREND, eventOf, lastDay, reportAdvice } from './logic.js';
 
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], can = (t, a) => S.M.me.can[t]?.includes(a);
 export const canSeeBoard = () => ['nc', 'capa', 'audit', 'complaint', 'document', 'process_risk'].every((t) => can(t, 'V'));
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, soft = (x) => h('p', { cls: 'soft' }, x), late = () => h('span', { cls: 'st bad' }, 'Overdue');
-const list = (rows, more) => h('ul', { cls: 'list' }, rows.map((r) => h('li', {}, recLink(r, 't'), h('div', { cls: 'small soft' }, more(r)))));
-const table = (heads, rows) => h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x, i) => h('th', { cls: rows[0]?.children[i]?.classList.contains('num') ? 'num' : '' }, x)))), h('tbody', {}, rows)));
-const bar = (...b) => (b.some(Boolean) ? h('div', { cls: 'row filters' }, b) : null);
-const add = (type, label, data = {}, refs = {}) => (S.T[type]?.canCreate ? btn('plus', label, () => { S.draft = { type, data, refs }; go(`new-${type}`); }) : null);
-const print = (id, title, type, whole) => (can(type, 'P') || can(type, 'X') ? btn('print', whole ? 'Case file' : 'Print or download', () => outputDialog({ kind: 'report', id, title, landscape: true, print: can(type, 'P'), download: can(type, 'X'), whole })) : null);
-const mon = (m) => `${MONTH[m.slice(5) - 1]} ${m.slice(2, 4)}`;
 
 /* ---------- department home ---------- */
 export async function qmsHome() {
   const d = await api('/api/qms'), now = isoLocal(new Date()).slice(0, 7), over = d.capas.filter((c) => c.late).length, news = d.signals.filter((s) => !s.capas.length).length;
   const n = { audited: d.clauses.filter((c) => c.state === 'audited').length, planned: d.clauses.filter((c) => c.state === 'planned').length };
   return [
-    { label: 'Overview', body: [h('ol', { cls: 'loop' }, d.loop.map((s) => h('li', {}, h('a', { href: `#${s.go}` }, h('span', { cls: 'soft' }, s.label), h('b', {}, s.n), h('span', { cls: 'small soft' }, s.note))))),
+    { label: 'Overview', body: [loop(d.loop),
       card('Late or due within 14 days', d.near.length ? list(d.near, (r) => [`${S.T[r.type]?.name ?? ''}, due ${day(r.due)} `, r.late ? late() : null]) : soft('Nothing is due in the next 14 days.'))] },
     { label: 'Documents', count: d.reviews.length + d.recall.length, body: [
       card('Documents', bar(print('qms_documents', 'Master document list', 'document')), h('div', { cls: 'tiers' }, d.documents.map((x, i) => h('a', { href: '#t-document', style: `--t:${i < 4 ? 46 + i * 18 : 100}%`, 'data-tip': `${x.level}: ${x.effective} effective, ${x.drafts} in preparation, ${x.due} to review within 60 days` }, h('strong', {}, x.level), h('span', {}, `${x.effective} effective`), x.drafts ? h('span', {}, `${x.drafts} in preparation`) : null, x.due ? h('span', { cls: 'st open' }, `${x.due} to review`) : null)))),
       card('To review within 60 days', bar(add('document_review', 'Review a document')), d.reviews.length ? list(d.reviews, (r) => [`Review by ${day(r.due)} `, r.late ? late() : null]) : soft('No document is due for review.')),
       card('Old copies to call back', d.recall.length ? list(d.recall, (r) => `${plural(r.copies, 'copy', 'copies')} at ${r.place}`) : soft('No outdated copies on the floor.')),
       card('Changes in progress', bar(add('change_request', 'Change')), d.changes.length ? list(d.changes, (r) => [badge('change_request', r.status), ` ${r.kind}, by ${day(r.due)}`]) : soft('None.'))] },
-    { label: 'Open CAPAs', count: d.capas.length, body: card('Open CAPAs', bar(add('capa', '8D CAPA', { method: '8D' }), print('qms_capas', 'CAPA status', 'capa')), d.capas.length ? [h('p', { cls: 'small soft' }, over ? `${over} past the due date.` : 'All within their due date.'), h('ul', { cls: 'list' }, d.capas.map((c) => h('li', {}, recLink(c, 't'), track(c.phase), h('div', { cls: 'small soft' }, `Risk ${c.risk?.toLowerCase()}, open ${plural(c.age, 'day')}, due ${day(c.due)} `, c.late ? late() : null))))] : soft('None open.')) },
+    { label: 'Open CAPAs', count: d.capas.length, body: card('Open CAPAs', bar(add('capa', '8D CAPA', { method: '8D' }), print('qms_capas', 'CAPA status', 'capa')), d.capas.length ? [h('p', { cls: 'small soft' }, over ? `${over} past the due date.` : 'All within their due date.'), h('ul', { cls: 'list' }, d.capas.map((c) => h('li', {}, recLink(c, 't'), phases(c.phase), h('div', { cls: 'small soft' }, `Risk ${c.risk?.toLowerCase()}, open ${plural(c.age, 'day')}, due ${day(c.due)} `, c.late ? late() : null))))] : soft('None open.')) },
     { label: 'Audits', body: [card('Audit programme', bar(d.programme ? recLink(d.programme) : add('audit_program', 'Audit programme', { year: +now.slice(0, 4) + (now.slice(5) > '10') }), add('audit', 'Single audit')), h('div', { cls: 'months' }, d.months.map((m) => h('div', { cls: m.month === now ? 'now' : '' }, h('span', { cls: 'small' }, mon(m.month)), m.audits.map((a) => h('a', { href: `#r-${a.id}`, cls: a.done ? 'done' : '', 'data-tip': `${a.number}: ${a.title}, ${a.done ? 'reported' : 'planned'}` }, `${a.done ? '✓ ' : ''}${a.title}`)))))),
       card('Clauses audited in the last 12 months', bar(print('qms_audits', 'Audit cover by clause', 'audit')), h('p', { cls: 'small soft' }, `${n.audited} audited, ${n.planned} planned, ${d.clauses.length - n.audited - n.planned} without an audit yet.`), h('div', { cls: 'heat' }, d.clauses.map((c) => h('span', { tabindex: 0, cls: c.state, 'data-tip': `${c.clause} ${c.label}: ${c.state === 'open' ? 'no audit yet' : c.state}` }, c.state === 'audited' ? '✓ ' : c.state === 'planned' ? '◷ ' : '', c.clause))))] },
     { label: 'Trends', count: news, body: [
@@ -37,16 +29,15 @@ export async function qmsHome() {
     capaTools(),
   ];
 }
-const track = (at) => h('div', { cls: 'track', role: 'img', 'aria-label': `Stage: ${CAPA_PHASES[at]?.[1] ?? 'closed'}` }, CAPA_PHASES.map(([, p], i) => h('span', { cls: i < at || at < 0 ? 'was' : i === at ? 'now' : '' }, p)));
+const phases = (at) => track(CAPA_PHASES.map(([, p]) => p), at);
 
 /* ---------- one record ---------- */
 const CASES = ['nc', 'complaint', 'capa', 'audit'];
 /** The tabs of a QMS record. fields: one tab for each of its sections. */
 export function qmsTabs(v, fields) {
-  const q = v.qms, r = v.record, L = (id) => (v.refs[id] ? recLink(v.refs[id]) : `#${id}`), state = (id) => badge(v.refs[id].type, v.refs[id].status), rows = (ids) => h('ul', { cls: 'list' }, ids.map((id) => h('li', {}, recLink(v.refs[id], 't'), state(id)))), self = { [r.id]: r };
-  const forward = q.next.map((s) => (s.problems.length ? h('div', { cls: 'note' }, h('strong', {}, `Before "${s.label}" can be done`), h('ul', {}, s.problems.map((p) => h('li', {}, p)))) : h('div', { cls: 'note good' }, h('strong', {}, `Ready for "${s.label}".`))));
-  const status = { label: 'Status', body: h('section', { cls: 'cardbox' }, bar(CASES.includes(r.type) ? print(`case_${r.id}`, `Case file ${r.number}`, r.type, true) : null, !q.closed && S.T[r.type].due === 'due' ? add('extension', 'Ask for more time', { record: r.id }, self) : null), r.type === 'capa' ? (is8D(r.data) ? steps8(r.data) : track(CAPA_PHASES.findIndex(([k]) => k === r.status))) : null,
-    h('p', { cls: 'soft' }, q.closed ? [`${S.T[r.type].flow.states[r.status].label}. No step is open.`, r.type === 'document' && r.status === 'approved' ? [` Next review by ${day(q.due)}. `, q.late ? late() : null] : null] : [`Open for ${plural(q.age, 'day')}`, q.due ? `, due ${day(q.due)} ` : ' ', q.late ? late() : null]), forward,
+  const q = v.qms, r = v.record, { L, rows } = linker(v), state = (id) => badge(v.refs[id].type, v.refs[id].status), self = { [r.id]: r };
+  const status = { label: 'Status', body: h('section', { cls: 'cardbox' }, bar(CASES.includes(r.type) ? print(`case_${r.id}`, `Case file ${r.number}`, r.type, 'Case file') : null, !q.closed && S.T[r.type].due === 'due' ? add('extension', 'Ask for more time', { record: r.id }, self) : null), r.type === 'capa' ? (is8D(r.data) ? steps8(r.data) : phases(CAPA_PHASES.findIndex(([k]) => k === r.status))) : null,
+    h('p', { cls: 'soft' }, q.closed ? [`${S.T[r.type].flow.states[r.status].label}. No step is open.`, r.type === 'document' && r.status === 'approved' ? [` Next review by ${day(q.due)}. `, q.late ? late() : null] : null] : [`Open for ${plural(q.age, 'day')}`, q.due ? `, due ${day(q.due)} ` : ' ', q.late ? late() : null]), forward(q.next),
     q.signal ? h('div', { cls: 'note' }, h('strong', {}, `Part of a trend: ${q.signal.ids.length} times "${q.signal.category}" within ${TREND.days} days`), h('p', {}, q.signal.capas.length ? ['Handled in ', q.signal.capas.map((x, i) => [i ? ', ' : '', L(x)])] : 'No open CAPA covers it yet.')) : null,
     q.capas?.length ? [h('h3', {}, 'CAPA'), rows(q.capas)] : null, q.extensions.length ? [h('h3', {}, 'More time asked'), rows(q.extensions)] : null) };
   const more = {

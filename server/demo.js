@@ -123,12 +123,16 @@ export function seed(path) {
   const plan = (it, stage, chars, aql) => appr('inspection_plan', { item: it.id, stage, sampling: aql ? 'AQL (ISO 2859-1, level II, normal)' : '100 %', aql, rationale: 'Based on criticality', characteristics: chars.map(([characteristic, spec, method, min, max]) => ({ characteristic, spec, method, min, max })) });
   plan(motor, 'Incoming', [['Shaft diameter', '5.00 ± 0.02 mm', 'Caliper', 4.98, 5.02], ['Visual', 'No damage', 'Visual']], '0.65'); plan(pcb, 'Incoming', [['Function test', 'Pass on tester', 'Tester']], '0.65'); plan(house, 'Incoming', [['Wall thickness', '2.0 ± 0.1 mm', 'Caliper', 1.9, 2.1]], '1.5'); plan(label, 'Incoming', [['Print and code', 'Readable, matches master', 'Scanner']], '1.0');
   plan(pump, 'Final', [['Flow error at 100 mL/h', '±5 %', 'Flow analyser', -5, 5], ['Occlusion alarm time', '≤ 10 s', 'Flow analyser', 0, 10], ['Electrical safety', 'IEC 60601-1 routine test', 'Safety tester'], ['Label and UDI', 'Correct', 'Scanner']]);
-  const bom = appr('bom', { title: 'FS-100 device master record', item: pump.id, purpose: 'Commercial', transfer: dt.id, components: [[motor, 1], [pcb, 1], [house, 1], [label, 2]].map(([i, qty]) => ({ item: i.id, qty })), route: [{ step: 10, operation: 'Assemble mechanism', document: wi.id, course: cAsm.id }, { step: 20, operation: 'Fit control board', document: wi.id, course: cAsm.id }, { step: 30, operation: 'Label and pack', course: cGmp.id }] });
+  appr('inspection_plan', { item: pump.id, stage: 'In-process', step: 20, sampling: 'Fixed sample', fixed: 5, rationale: 'First five units show whether the set-up is right', characteristics: [{ characteristic: 'Gap between housing halves', spec: '0 to 0.30 mm', method: 'Feeler gauge', min: 0, max: 0.3 }, { characteristic: 'Power-on test', spec: 'No error shown', method: 'Visual' }] });
+  const bom = appr('bom', { title: 'FS-100 device master record', item: pump.id, purpose: 'Commercial', transfer: dt.id, components: [[motor, 1], [pcb, 1], [house, 1], [label, 2]].map(([i, qty]) => ({ item: i.id, qty })), route: [{ step: 10, operation: 'Assemble mechanism', document: wi.id, course: cAsm.id, param: 'Screw torque, N·m', min: 1.1, max: 1.3 }, { step: 20, operation: 'Fit control board', document: wi.id, course: cAsm.id }, { step: 30, operation: 'Label and pack', course: cGmp.id }] });
 
   // Purchase to stores to QC
   const supplier = (name, criticality, score, x = {}) => { const s = add('supplier', { name, criticality, kind: 'Component', scope: 'Per specification', address: 'On file', method: 'On-site audit', score, agreement: 'Yes', next_eval: d(200), ...x }); return go(s, 'approve', B); };
   const s1 = supplier('Precision Motion Ltd', 'Critical', 88), s2 = supplier('Circuit Works', 'Critical', 91, { next_eval: d(18) }), s3 = supplier('PlastiForm', 'Major', 76); add('supplier', { name: 'NewSeal Packaging', criticality: 'Major', kind: 'Component', scope: 'Pouches', address: 'On file' });
-  const inspect = (ins, ok = true, note) => { put(ins, { date: T, defects: ok ? 0 : 4, tests: ins.data.tests.map((t) => ({ ...t, instrument: t.min !== undefined ? (ins.data.stage === 'Final' ? flow.id : cal.id) : undefined, measured: t.min !== undefined ? String(ok ? (t.min + t.max) / 2 : t.max + 0.05) : 'Conforms', result: 'Pass' })) }, U.inspector); return go(ins, ok ? 'accept' : 'reject', U.inspector, note); };
+  // Readings that look like a real process: the same numbers on every run.
+  let dice = 7; const chance = () => (dice = (dice * 16807) % 2147483647) / 2147483647, bell = () => Array.from({ length: 6 }, chance).reduce((x, y) => x + y, 0) / 6 - 0.5;
+  const values = (min, max, n = 10, shift = 0) => { const digits = max - min < 1 ? 3 : 2; return Array.from({ length: n }, () => Math.min(max, Math.max(min, (min + max) / 2 + (bell() * 0.9 + shift) * (max - min))).toFixed(digits)); };
+  const inspect = (ins, ok = true, note, on = T) => { put(ins, { date: on, defects: ok ? 0 : 4, tests: ins.data.tests.map((t) => ({ ...t, instrument: t.min !== undefined ? (ins.data.stage === 'Final' ? flow.id : cal.id) : undefined, measured: t.min !== undefined ? [...values(t.min, t.max, 10, ok ? 0 : 0.2), ...(ok ? [] : [2.12, 2.13, 2.15, 2.12])].join(' ') : 'Conforms', result: 'Pass' })) }, U.inspector); return go(ins, ok ? 'accept' : 'reject', U.inspector, note); };
   const buy = (sup, lines, bad) => {
     const L = lines.map(([i, qty, price]) => ({ item: i.id, qty, price, spec: `${i.data.code} rev ${i.data.revision}` }));
     const po = go(add('purchase_order', { supplier: sup.id, due: d(2), lines: L, requirements: 'Certificate of conformity per lot', c_change: 'Yes' }), 'issue', B);
@@ -136,7 +140,7 @@ export function seed(path) {
     for (const x of e.pointing(g.id, 'inspection', 'source')) inspect(x, !bad, bad);
     return po;
   };
-  const po1 = buy(s1, [[motor, 200, 22]]); buy(s2, [[pcb, 200, 41]]); buy(s3, [[house, 120, 9], [label, 600, 0.2]]); buy(s3, [[house, 80, 9]], 'Wall thickness 2.15 mm on 4 units, limit 2.10 mm');
+  const po1 = buy(s1, [[motor, 200, 22]]); buy(s2, [[pcb, 200, 41]]); buy(s3, [[house, 120, 9], [label, 600, 0.2]]); buy(s3, [[house, 80, 9]], 'Wall thickness 2.15 mm on 4 units, limit 2.10 mm'); buy(s3, [[house, 100, 9]]);
   const bill = add('supplier_bill', { supplier: s1.id, bill_no: 'PM-7781', po: po1.id, date: T, due: d(30), currency: 'INR', tax: 18, lines: [{ item: motor.id, qty: 200, price: 22 }] }); go(bill, 'approve', B);
   add('requisition', { title: 'Housing replenishment', needed: d(14), lines: [{ item: house.id, qty: 300 }] });
 
@@ -151,19 +155,40 @@ export function seed(path) {
   add('guarantee', { tender: tn.id, kind: 'Bid security (EMD)', bank: 'Demo Bank BG-55', amount: 6000, expires: d(28) });
 
   // Production, release, dispatch, invoice
-  const build = (lot, qty, scrap, so) => {
-    const wo = go(add('work_order', { bom: bom.id, qty, lot_no: lot, order: so?.id, due: d(8) }), 'release', B), m = add('material_issue', { work_order: wo.id, direction: 'Issue', lines: [{ lot: e.all('lot', 'released')[0].id, qty: 1 }] });
-    e.runTool(A, m.id, 'fefo'); go(m, 'post');
-    go(add('line_clearance', { work_order: wo.id, area: 'Line 1', c_previous: 'Yes', c_clean: 'Yes', c_documents: 'Yes', c_materials: 'Yes', date: T }, U.inspector), 'complete', U.inspector); go(wo, 'start', U.operator);
-    const w = e.get(wo.id); put(wo, { made: T, good: qty - scrap, scrap, labels: 'Yes', serials: `${lot}-001 to ${qty - scrap}`, operations: w.data.operations.map((x, i) => ({ ...x, operator: i === 1 ? eOp2.id : eOp.id, equipment: i ? undefined : torque.id, date: T, params: i ? '' : '1.2 N·m', result: 'Pass' })) }, U.operator);
+  const REASONS = ['Function', 'Appearance', 'Labelling', 'Handling damage'];
+  const begin = (lot, qty, so, due = d(8)) => {
+    const wo = go(add('work_order', { bom: bom.id, qty, lot_no: lot, order: so?.id, due, line: 'Line 1' }), 'release', B), m = add('material_issue', { work_order: wo.id, direction: 'Issue', lines: [{ lot: e.all('lot', 'released')[0].id, qty: 1 }] });
+    e.runTool(A, m.id, 'fefo'); go(m, 'post'); return wo;
+  };
+  const clear = (wo, on = T) => { go(add('line_clearance', { work_order: wo.id, area: 'Line 1', c_previous: 'Yes', c_clean: 'Yes', c_documents: 'Yes', c_materials: 'Yes', date: on }, U.inspector), 'complete', U.inspector); go(wo, 'start', U.operator); return e.pointing(wo.id, 'process_check', 'work_order')[0]; };
+  const measured = (x, on, last) => put(x, { date: on, defects: last ? 1 : 0, tests: x.data.tests.map((t) => ({ ...t, instrument: t.max ? cal.id : undefined, measured: t.max ? [...values(0.08, 0.24, last ? 4 : 5), ...(last ? [last] : [])].join(' ') : 'No error', result: 'Pass' })) }, U.inspector);
+  const shift = (wo, on, name, good, scrap, stops, handover) => go(add('shift_log', { line: 'Line 1', shift: name, date: on, lead: eOp.id, work_order: wo.id, planned_min: good + scrap < 30 ? 240 : 480, ideal_s: 380, good, scrap, stops: stops.map(([reason, minutes, note]) => ({ reason, minutes, note })), handover }, U.operator), 'complete', U.operator);
+  const build = (lot, qty, scrap, so, on = T) => {
+    const wo = begin(lot, qty, so), check = clear(wo, on), i = e.all('work_order').length; measured(check, on); go(check, 'accept', U.inspector);
+    const n = qty * 2 + 4, lb = add('label_control', { work_order: wo.id, label: label.id, revision: 'B', data: `Lot ${lot}, made ${on}, UDI with lot and date`, issued: n }, U.operator); put(lb, { used: qty * 2, spoiled: 3, returned: 1, destroyed: 'Yes', first: 'Pass' }, U.operator); go(lb, 'submit', U.operator); go(lb, 'verify', U.inspector);
+    shift(wo, on, 'Morning', qty - scrap, scrap, [['Planned break', 30], ['Set-up or changeover', 20 + i * 3], ...(i % 2 ? [['No material', 15, 'Housings came late from the store']] : [['Breakdown', 25, 'Torque driver battery']])], i % 2 ? 'Second torque driver is charging at station 2' : undefined);
+    const w = e.get(wo.id); put(wo, { made: on, good: qty - scrap, scrap, scrap_reasons: Array.from({ length: scrap }, (_, k) => ({ reason: REASONS[(k + i) % 4], qty: 1, step: k % 2 ? 20 : 30 })), labels: 'Yes', serials: `${lot}-001 to ${qty - scrap}`, operations: w.data.operations.map((x, k) => ({ ...x, operator: k === 1 ? eOp2.id : eOp.id, equipment: k ? undefined : torque.id, date: on, value: k ? undefined : 1.2, result: 'Pass' })) }, U.operator);
     return go(wo, 'complete', U.operator);
   };
-  const w1 = build('FS100-26-001', 50, 2, so1), fin = (lot) => e.all('lot').find((l) => l.data.lot_no === lot);
+  const fin = (lot) => e.all('lot').find((l) => l.data.lot_no === lot), sell = (wo, on) => { inspect(e.pointing(lotFor(wo).id, 'inspection', 'lot')[0], true, undefined, on); go(wo, 'batch_release', B); return lotFor(wo); }, lotFor = (wo) => e.all('lot').find((l) => l.data.source === wo.id);
+  const old = sell(build('FS100-25-011', 20, 1, null, d(-50)), d(-49)), old2 = sell(build('FS100-25-012', 25, 3, null, d(-25)), d(-24));
+  go(add('retained_sample', { lot: old.id, qty: 2, place: 'Sample store, shelf 4', taken: d(-49), keep_until: d(680), storage: '15 to 30 °C' }, U.inspector), 'keep', U.inspector);
+  // One order on the line now, one waiting for line clearance, one planned
+  const w3 = begin('FS100-26-003', 30, null, d(3)), c3b = clear(w3); put(w3, { operations: e.get(w3.id).data.operations.map((x, k) => (k ? x : { ...x, operator: eOp.id, equipment: torque.id, date: T, value: 1.22, result: 'Pass' })) }, U.operator);
+  add('label_control', { work_order: w3.id, label: label.id, revision: 'B', data: `Lot FS100-26-003, made ${T}`, issued: 64 }, U.operator);
+  measured(c3b, T, 0.34); add('retest', { result: c3b.id, characteristic: 'Gap between housing halves', found: '0.34 mm on unit 5, limit 0.30 mm' }, U.inspector); shift(w3, T, 'Morning', 12, 0, [['Planned break', 30], ['Waiting for quality', 95, 'Gap on unit 5 above the limit'], ['Set-up or changeover', 25]], 'Unit 5 is set aside. Do not go on with step 20 before Quality Control has decided.');
+  begin('FS100-26-004', 20, null, d(6)); add('work_order', { bom: bom.id, qty: 25, lot_no: 'FS100-26-005', due: d(14), line: 'Line 1' });
+  const w1 = build('FS100-26-001', 50, 2, so1);
   inspect(e.pointing(fin('FS100-26-001').id, 'inspection', 'lot')[0]); go(w1, 'batch_release', B);
   build('FS100-26-002', 40, 0, so2); // waits for final inspection
   const sn = Array.from({ length: 40 }, (_, i) => `FS26${String(i + 1).padStart(4, '0')}`);
   const ds = go(add('dispatch', { order: so1.id, date: T, lines: [{ lot: fin('FS100-26-001').id, qty: 40, serials: sn.join(' ') }], consignee: 'City General Hospital, stores', carrier: 'MedExpress ME-3321', packaging: 'Pass', transport: '15 to 30 °C' }), 'post');
   const inv = add('invoice', { customer: c1.id, dispatch: ds.id, date: T, due: d(30), currency: 'INR', tax: 12 }); e.runTool(A, inv.id, 'from_dispatch'); go(inv, 'issue', B); go(add('receipt', { invoice: inv.id, date: T, amount: 15000, reference: 'NEFT-11' }), 'complete');
+  const cc = add('certificate', { lot: fin('FS100-26-001').id, customer: c1.id, order: so1.id, qty: 40, statement: 'x' }); put(cc, { statement: 'We certify that these pumps were made, inspected and released under our quality system and meet their specification.' }); e.runTool(A, cc.id, 'results'); go(cc, 'issue', B);
+  const names = ['Ines Inspector', 'Ravi Reviewer', 'Omar Operator'], gauge = names.flatMap((who, k) => Array.from({ length: 10 }, (_, i) => { const size = 1.9 + 0.021 * ((i * 7) % 10), at = () => +(size + k * 0.002 + bell() * 0.045).toFixed(3); return { who, part: `${i + 1}`, t1: at(), t2: at(), t3: at() }; }));
+  appr('test_method', { title: 'Wall thickness with the digital caliper', kind: 'Gauge R&R', equipment: [cal.id], criteria: 'GRR of 10 % or less, up to 30 % with a reason', readings: gauge, result: 'The caliper tells good housings from bad ones.', outcome: 'Pass', why: 'The parts of the study cover the whole tolerance, and readings near a limit are taken twice.' });
+  appr('process_validation', { title: 'Ultrasonic welding of the battery door', kind: 'Special process', equipment: [torque.id], criteria: 'Pull force above 80 N on every sample', statistics: '95 % confidence, 95 % reliability: 59 units without a failure', parameters: 'Energy 240 to 280 J, hold time 0.5 to 0.8 s', iq: 'Pass', oq: 'Pass', pq: 'Pass', cpk: 1.52, conclusion: 'The process is capable within the range', revalidate: d(48) });
+  add('process_validation', { title: 'Sealing of the accessory pouch', kind: 'Sterile barrier sealing', criteria: 'Seal strength above 1.5 N per 15 mm, no leak', statistics: '30 seals at each corner of the range', parameters: 'To be set in the study' });
   const pl = add('production_plan', { title: 'Next month', from: T, to: d(30), demand: [{ item: pump.id, qty: 150 }] }); e.runTool(A, pl.id, 'mrp');
 
   // Application support, service, complaint, CAPA
@@ -196,6 +221,7 @@ export function seed(path) {
   go(add('feedback', { summary: 'Nurses like the quick set-up', customer: c1.id, device: dev.id, source: 'Field visit', date: T, nps: 9, detail: 'Fast start praised', is_complaint: 'No', risk_input: 'No' }), 'complete');
   go(add('cost_of_quality', { period: 'Q3', prevention: 12000, appraisal: 9000, internal: 4000, external: 2500, sales: 600000 }), 'complete');
   add('ehs_incident', { title: 'Slip near the wash area', kind: 'Near miss', date: d(-2), location: 'Wash area', immediate: 'Floor dried and marked', due: d(5) }, U.operator);
+  go(add('environment', { room: 'Packing room', iso_class: 'ISO 8', date: d(-6), readings: [{ parameter: 'Temperature', limit: '18 to 25 °C', actual: '26.1', result: 'Fail' }, { parameter: 'Humidity', limit: '30 to 60 %', actual: '51', result: 'Pass' }], action: 'Air conditioning reset, second reading after two hours was 22.0 °C. No product was open.' }), 'complete');
   go(add('environment', { room: 'Assembly room 1', iso_class: 'ISO 8', date: T, readings: [{ parameter: 'Temperature', limit: '18 to 25 °C', actual: '21.4', result: 'Pass' }, { parameter: 'Humidity', limit: '30 to 60 %', actual: '44', result: 'Pass' }] }), 'complete');
   // Pages: working tables that feed controlled documents
   const sheet = (name, cells, f = [], w = []) => ({ t: 'sheet', name, head: true, cols: cells[0].map((_, i) => ({ w: w[i] ?? 140, f: f[i] ?? '' })), cells });

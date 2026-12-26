@@ -181,3 +181,23 @@ export function bars(rows, name, cumulative) {
   const max = Math.max(1, ...rows.map((r) => r.value)), tot = rows.reduce((a, r) => a + r.value, 0); let run = 0;
   return h('div', { cls: 'bars', role: 'img', 'aria-label': `${name}: ${rows.map((r) => `${r.label} ${r.value}`).join(', ')}` }, rows.map((r) => { run += r.value; return h('div', { 'data-tip': `${r.label}: ${fmt(r.value)}${cumulative && tot ? `, ${Math.round((run / tot) * 100)}% cumulative` : ''}` }, h('span', {}, r.label), h('i', { style: `--w:${r.value / max}` }, fmt(r.value))); }));
 }
+
+/* ---------- parts that department screens share ---------- */
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const mon = (m) => `${MONTH[m.slice(5) - 1]} ${m.slice(2, 4)}`;
+export const can = (t, a) => S.M.me.can[t]?.includes(a);
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, soft = (x) => h('p', { cls: 'soft' }, x), late = () => h('span', { cls: 'st bad' }, 'Overdue');
+export const list = (rows, more) => h('ul', { cls: 'list' }, rows.map((r) => h('li', {}, recLink(r, 't'), h('div', { cls: 'small soft' }, more(r)))));
+export const table = (heads, rows) => h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x, i) => h('th', { cls: rows[0]?.children[i]?.classList.contains('num') ? 'num' : '' }, x)))), h('tbody', {}, rows)));
+export const bar = (...b) => (b.some(Boolean) ? h('div', { cls: 'row filters' }, b) : null);
+/** A button that opens a new record with these values. refs: the records it links to. */
+export const add = (type, label, data = {}, refs = {}) => (S.T[type]?.canCreate ? btn('plus', label, () => { S.draft = { type, data, refs }; go(`new-${type}`); }) : null);
+/** A printable list. whole: what the complete file is called, if there is one. */
+export const print = (id, title, type, whole) => (can(type, 'P') || can(type, 'X') ? btn('print', whole || 'Print or download', () => outputDialog({ kind: 'report', id, title, landscape: true, print: can(type, 'P'), download: can(type, 'X'), whole: !!whole })) : null);
+/** The five stations of a department with how many records wait at each. */
+export const loop = (stops) => h('ol', { cls: 'loop' }, stops.map((s) => h('li', {}, h('a', { href: `#${s.go}` }, h('span', { cls: 'soft' }, s.label), h('b', {}, s.n), h('span', { cls: 'small soft' }, s.note)))));
+/** What still stops each next step. steps: from nextSteps on the server. */
+export const forward = (steps) => steps.map((s) => (s.problems.length ? h('div', { cls: 'note' }, h('strong', {}, `Before "${s.label}" can be done`), h('ul', {}, s.problems.map((p) => h('li', {}, p)))) : h('div', { cls: 'note good' }, h('strong', {}, `Ready for "${s.label}".`))));
+export const track = (names, at, label = 'Stage') => h('div', { cls: 'track', style: `grid-template-columns:repeat(${names.length},1fr)`, role: 'img', 'aria-label': `${label}: ${names[at] ?? 'closed'}` }, names.map((p, i) => h('span', { cls: i < at || at < 0 ? 'was' : i === at ? 'now' : '' }, p)));
+/** The names of linked records in a record view. */
+export const linker = (v) => ({ L: (id) => (v.refs[id] ? recLink(v.refs[id]) : `#${id}`), rows: (ids) => h('ul', { cls: 'list' }, ids.filter((id) => v.refs[id]).map((id) => h('li', {}, recLink(v.refs[id], 't'), badge(v.refs[id].type, v.refs[id].status)))) });

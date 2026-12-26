@@ -193,6 +193,8 @@ Controlled manufacture with a complete device history record.
 | Work order / batch record | 7.5.1, 7.5.8, 7.5.9, 8.2.6 | The device history record: materials, operations, operators, equipment, yield and release. | Planned → Released to floor → In progress → Awaiting batch release → Batch released → Batch rejected |
 | Line clearance & cleanliness | 7.5.2, 7.5.8, 6.4.2 | No mix-ups, clean area, right documents before start. | Draft → Cleared |
 | Rework order | 8.3.4 | Approved instruction, adverse effect assessment, then re-inspection. | Draft → Approved, do rework → Completed |
+| Label reconciliation | 7.5.1, 7.5.8, 7.5.9 | Every label issued to a batch is used, spoiled or returned, and the count adds up. Checked by a second person. | In progress → Awaiting verification → Verified |
+| Shift log | 7.5.1, 8.2.5, 8.4 | What the line made, why it stood still, and what the next shift has to know. Calculates OEE. | Draft → Completed |
 | Process validation | 7.5.6, 7.5.7 | IQ / OQ / PQ for special processes, including sterilization and sealing, with revalidation date. | Draft → In review → Validated |
 | Sterilization batch | 7.5.5, 7.5.7 | Process parameters traceable to each production batch. | Draft → In review → Accepted |
 | Environment monitoring | 6.4.1, 6.4.2 | Cleanroom particles, viable counts, pressure, temperature and humidity. | Draft → Completed |
@@ -203,8 +205,12 @@ Inspection and test at receipt, in process and before release.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
-| Inspection plan | 8.2.6, 7.4.3, 7.1 | Characteristics, methods, sampling and acceptance criteria by stage. | Draft → In review → Approved |
 | Inspection & test record | 8.2.6, 7.4.3, 7.6 | Results, instruments and decision. A failure raises an NC and blocks the lot. | To inspect → Accepted → Rejected |
+| In-process check | 8.2.6, 8.2.5, 7.5.1 | Checks on the line, opened from the plan when a batch starts. The batch cannot be completed while one is open or failed. | To inspect → Accepted → Rejected |
+| Failed result investigation | 8.2.6, 8.3.1, 7.6 | Finds out whether the product or the measurement was wrong. Only a proven measurement error allows a new test. | Draft → In review → Concluded |
+| Certificate of conformity | 8.2.6, 7.5.9, 4.2.5 | For one released lot, with its accepted results. Can be withdrawn. | Draft → Issued → Withdrawn |
+| Retained sample | 8.2.6, 7.5.11, 4.2.5 | Units kept back from a lot, where they are and until when. Taken out of stock. | Draft → In storage |
+| Inspection plan | 8.2.6, 7.4.3, 7.1 | Characteristics, methods, sampling and acceptance criteria by stage. | Draft → In review → Approved |
 | Test method validation | 8.2.6, 7.6, 8.1 | Gauge R&R and method validation, so results can be trusted. | Draft → In review → Approved |
 
 ## Maintenance & Calibration
@@ -276,7 +282,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 4.2.2 | Quality manual | Controlled document |
 | 4.2.3 | Medical device file | Medical device file, Design output, Device master record (BOM & route) |
 | 4.2.4 | Control of documents | Controlled document, Page, Periodic document review, Controlled copy, Change control, Promotional material & claims, Application note |
-| 4.2.5 | Control of records | Page, Record retention, IT system register, User access review, Backup restore test, Security incident |
+| 4.2.5 | Control of records | Page, Record retention, Certificate of conformity, Retained sample, IT system register, User access review, Backup restore test, Security incident |
 | 5.1 | Management commitment | Quality policy, Internal communication, Resource request, Management review |
 | 5.2 | Customer focus | Internal communication, Management review, Market & user research, Customer feedback |
 | 5.3 | Quality policy | Quality policy |
@@ -307,31 +313,31 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.3.10 | Design and development files | Design project |
 | 7.4.1 | Purchasing process | Audit, Supplier, Supplier re-evaluation, Purchase order, Item master |
 | 7.4.2 | Purchasing information | Quality agreement, Purchase requisition, Purchase order |
-| 7.4.3 | Verification of purchased product | Supplier bill (3-way match), Goods receipt, Inspection plan, Inspection & test record |
-| 7.5.1 | Control of production and service provision | Device master record (BOM & route), Material issue / return, Production plan & MRP, Work order / batch record, Equipment & instrument |
+| 7.4.3 | Verification of purchased product | Supplier bill (3-way match), Goods receipt, Inspection & test record, Inspection plan |
+| 7.5.1 | Control of production and service provision | Device master record (BOM & route), Material issue / return, Production plan & MRP, Work order / batch record, Label reconciliation, Shift log, In-process check, Equipment & instrument |
 | 7.5.2 | Cleanliness of product | Line clearance & cleanliness, Returned product (RMA), Demo & loan unit |
 | 7.5.3 | Installation activities | Installation report, Go-live & application visit, User training |
 | 7.5.4 | Servicing activities | Installed base, Service visit, Go-live & application visit |
 | 7.5.5 | Particular requirements – sterile devices | Sterilization batch |
 | 7.5.6 | Validation of processes | Software validation, Process validation |
 | 7.5.7 | Validation – sterilization and sterile barrier systems | Process validation, Sterilization batch |
-| 7.5.8 | Identification | Item master, Lot / stock, Stock count & adjustment, Goods receipt, Work order / batch record, Line clearance & cleanliness, Demo & loan unit |
-| 7.5.9 | Traceability | Customer, Distributor agreement, Lot / stock, Material issue / return, Dispatch, Work order / batch record, Installed base, Demo & loan unit |
+| 7.5.8 | Identification | Item master, Lot / stock, Stock count & adjustment, Goods receipt, Work order / batch record, Line clearance & cleanliness, Label reconciliation, Demo & loan unit |
+| 7.5.9 | Traceability | Customer, Distributor agreement, Lot / stock, Material issue / return, Dispatch, Work order / batch record, Label reconciliation, Certificate of conformity, Installed base, Demo & loan unit |
 | 7.5.10 | Customer property | Customer property |
-| 7.5.11 | Preservation of product | Lot / stock, Stock count & adjustment, Storage condition log, Dispatch |
-| 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Test method validation, Equipment & instrument, Calibration |
+| 7.5.11 | Preservation of product | Lot / stock, Stock count & adjustment, Storage condition log, Dispatch, Retained sample |
+| 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Failed result investigation, Test method validation, Equipment & instrument, Calibration |
 | 8.1 | Measurement, analysis and improvement – general | Process monitoring, Data analysis, Test method validation |
 | 8.2.1 | Feedback | Post-market surveillance, Customer feedback, Literature search, Post-market clinical follow-up, Application query, Security incident |
 | 8.2.2 | Complaint handling | Complaint, Service visit, Application query |
 | 8.2.3 | Reporting to regulatory authorities | Complaint, Vigilance report, Advisory notice / recall |
 | 8.2.4 | Internal audit | Audit programme, Audit |
-| 8.2.5 | Monitoring and measurement of processes | QMS process, Process monitoring |
-| 8.2.6 | Monitoring and measurement of product | Dispatch, Work order / batch record, Inspection plan, Inspection & test record, Test method validation |
-| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension |
+| 8.2.5 | Monitoring and measurement of processes | QMS process, Process monitoring, Shift log, In-process check |
+| 8.2.6 | Monitoring and measurement of product | Dispatch, Work order / batch record, Inspection & test record, In-process check, Failed result investigation, Certificate of conformity, Retained sample, Inspection plan, Test method validation |
+| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension, Failed result investigation |
 | 8.3.2 | Nonconformity detected before delivery | Nonconformity |
 | 8.3.3 | Nonconformity detected after delivery | Nonconformity, Advisory notice / recall, Returned product (RMA) |
 | 8.3.4 | Rework | Rework order |
-| 8.4 | Analysis of data | Quality objective, Management review, Process monitoring, Data analysis, Post-market surveillance, Cost of quality, Post-market clinical follow-up, Supplier re-evaluation |
+| 8.4 | Analysis of data | Quality objective, Management review, Process monitoring, Data analysis, Post-market surveillance, Cost of quality, Post-market clinical follow-up, Supplier re-evaluation, Shift log |
 | 8.5.1 | Improvement – general | Action item, CAPA, Improvement idea, Cost of quality |
 | 8.5.2 | Corrective action | CAPA, Due-date extension |
 | 8.5.3 | Preventive action | CAPA, Process risk |

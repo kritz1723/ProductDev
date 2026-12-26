@@ -1,4 +1,5 @@
 // QMS: what the department's records mean together. Runs on the server and in the browser demo.
+import { nextSteps } from '../../shared/checks.js';
 // `c` is anything offering get(id), all(type) and pointing(id, type, field).
 export const AUDIT_KINDS = ['Internal', 'Supplier', 'Certification body', 'Authority inspection'];
 export const PROBLEM_CODES = ['Performance', 'Safety', 'Labelling or instructions', 'Packaging or delivery', 'Use error', 'Software', 'Sterility or contamination', 'Appearance', 'Other'];
@@ -6,7 +7,6 @@ export const TREND = { days: 90, count: 3 }; // this many of the same kind in th
 export const RISK_HIGH = 10; // severity x probability at or above this has to be justified
 export const CAPA_PHASES = [['draft', 'Open'], ['investigation', 'Root cause'], ['implementation', 'Actions'], ['effectiveness', 'Effectiveness']];
 const OFF = ['void', 'superseded', 'obsolete', 'rejected'], DAY = 864e5;
-const none = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 export const plusDays = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 const born = (r) => r.data.received ?? r.created_at.slice(0, 10), yes = (v) => v === 'Yes';
@@ -57,16 +57,6 @@ export function recurrence(c, capa) {
 }
 
 /* ---------- one record ---------- */
-const EXIT = /^(void|cancel|return|reject|revise|obsolete|reopen)$/;
-/** The forward steps of a record and everything that still stops each of them. */
-export function nextSteps(c, t, r, guards) {
-  const fields = Object.values(t.sections).flat();
-  return t.flow.transitions.filter((x) => x.from.includes(r.status) && !EXIT.test(x.action)).map((x) => {
-    const problems = fields.filter((f) => (f.req || x.needs.includes(f.key)) && none(r.data[f.key])).map((f) => `${f.label} is required`);
-    if (!problems.length) guards[`${t.id}.${x.action}`]?.(c, r, (m) => problems.push(m));
-    return { action: x.action, label: x.label, problems: [...new Set(problems)] };
-  });
-}
 export const VIEWS = ['document', 'change_request', 'nc', 'complaint', 'capa', 'audit', 'audit_program', 'improvement', 'process_risk'];
 /** Live state of one QMS record. c.today is the day to judge by. */
 export function qmsView(c, t, r, guards) {
@@ -83,8 +73,8 @@ export function qmsView(c, t, r, guards) {
 export const clauseList = (s) => String(s ?? '').split(/[\s,;]+/).filter(Boolean);
 
 /** Everything that tells the story of a case: what it came from, what it led to. Two steps out from the record. */
-const CASE = ['nc', 'complaint', 'capa', 'audit', 'vigilance', 'recall', 'change_request', 'design_change', 'extension', 'rework', 'inspection', 'lot', 'document', 'process_risk', 'risk', 'service_request', 'rma', 'calibration', 'feedback', 'app_ticket', 'security_incident'];
-const HUB = ['lot', 'document', 'risk', 'audit'], REFS = ['source', 'sources', 'capa', 'complaint', 'nc', 'lot', 'lots', 'changed', 'affects', 'record'];
+const CASE = ['nc', 'complaint', 'capa', 'audit', 'vigilance', 'recall', 'change_request', 'design_change', 'extension', 'rework', 'inspection', 'process_check', 'retest', 'lot', 'document', 'process_risk', 'risk', 'service_request', 'rma', 'calibration', 'feedback', 'app_ticket', 'security_incident'];
+const HUB = ['lot', 'document', 'risk', 'audit'], REFS = ['source', 'result', 'sources', 'capa', 'complaint', 'nc', 'lot', 'lots', 'changed', 'affects', 'record'];
 export function caseRecords(c, id) {
   const seen = new Set([id]); let edge = [id];
   for (let step = 0; step < 2; step++) {

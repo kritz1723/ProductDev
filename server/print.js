@@ -6,6 +6,8 @@ import { HttpError } from './util.js';
 import * as rep from './reports.js';
 import { designFiles } from '../modules/design/print.js';
 import { qmsFiles } from '../modules/qms/print.js';
+import { prodFiles } from '../modules/production/print.js';
+import { qcFiles } from '../modules/qc/print.js';
 import { MissingGlyphs } from '../shared/pdf.js';
 import { csv, xlsx, zip } from '../shared/zip.js';
 import { recordPdf, recordSheets, registerRows, reportRows, tablePdf } from '../shared/export.js';
@@ -45,6 +47,8 @@ export function makePrinter(e) {
     report(user, name, body = {}) {
       const format = body.format ?? 'pdf', job = /^(trace|risks|file)_(\d+)$/.exec(name); if (job) return design(user, job[1], job[2], format, body);
       const own = /^qms_(documents|capas|audits)$|^(case)_(\d+)$/.exec(name); if (own) return qms(user, own[1] ?? own[2], own[3], format, body);
+      const make = /^prod_(orders|yield)$|^(batch)_(\d+)$/.exec(name); if (make) return production(user, make[1] ?? make[2], make[3], format, body);
+      const lab = /^qc_(results|capability|instruments)$/.exec(name); if (lab) return qc(user, lab[1], null, format, body);
       const sees = (...types) => types.every((x) => e.can(user, x, format === 'pdf' ? 'P' : 'X'));
       const source = { clauses: () => rep.clauseMatrix(e, user), skills: () => rep.skillMatrix(e), roles: () => e.rbac.list() }[name]; if (!source) throw new HttpError(404, 'Unknown report.');
       need(format, true, true); if (name === 'skills' && !sees('employee', 'training', 'course') || name === 'clauses' && !sees('document') || name === 'roles' && !user.admin) throw new HttpError(403, 'Your role does not allow this report.');
@@ -57,6 +61,19 @@ export function makePrinter(e) {
       return { name: `${safe(table.title)} ${new Date().toISOString().slice(0, 10)}.${format}`, type: MIME[format], data };
     },
   };
-  const kit = { ctx, need, out: api.out, options, safe, orBrowser, pdfAssets, MIME }, design = designFiles(e, kit), qms = qmsFiles(e, kit);
+  /** Every record of a file as PDF, with its attachments and an index. */
+  const bundle = (user, r, table, ids, name) => {
+    const c = ctx({}), at = new Date().toISOString(), files = [], left = [], o = { ...options({}), by: user.name, at };
+    for (const x of ids) {
+      const y = e.get(x), dir = safe(TYPES[y.type].name); if (!e.can(user, y.type, 'X')) { left.push(y.number); continue; }
+      const v = e.view(user, x); files.push({ name: `${dir}/${safe(`${y.number} r${y.rev} ${y.title}`).slice(0, 90)}.pdf`, data: orBrowser(() => recordPdf(pdfAssets(), TYPES[y.type], v, ctx(v.refs), o)) });
+      for (const a of v.attachments) files.push({ name: `${dir}/${y.number} files/${a.id} ${safe(a.name)}`, data: e.attachment(user, a.id).content });
+    }
+    if (left.length) table.note += ` Not in this file because your role cannot export them: ${left.join(', ')}.`;
+    files.unshift({ name: 'Index.pdf', data: orBrowser(() => tablePdf(pdfAssets(), table, c, { ...o, landscape: true })) }, { name: 'Index.xlsx', data: xlsx([{ name: 'Index', head: true, filter: true, rows: table.rows }], { deflate: deflateRawSync }) });
+    const data = zip(files, { deflate: deflateRawSync }); e.db.tx(() => e.audit(user, r.id, 'downloaded', { format: 'zip', files: files.length, ...(left.length && { left }) }));
+    return { name: `${safe(name)} ${at.slice(0, 10)}.zip`, type: MIME.zip, data };
+  };
+  const kit = { ctx, need, bundle, out: api.out, options, safe, orBrowser, pdfAssets, MIME }, design = designFiles(e, kit), qms = qmsFiles(e, kit), production = prodFiles(e, kit), qc = qcFiles(e, kit);
   return api;
 }

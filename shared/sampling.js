@@ -1,17 +1,19 @@
-// Single sampling, normal inspection, general level II (ISO 2859-1 / ANSI Z1.4 structure).
+// Single sampling, normal and tightened inspection, general level II (ISO 2859-1 / ANSI Z1.4 structure).
 const LOTS = [[8, 'A'], [15, 'B'], [25, 'C'], [50, 'D'], [90, 'E'], [150, 'F'], [280, 'G'], [500, 'H'], [1200, 'J'], [3200, 'K'], [10000, 'L'], [35000, 'M'], [150000, 'N'], [500000, 'P'], [Infinity, 'Q']];
 const LETTERS = 'ABCDEFGHJKLMNPQR', SIZE = [2, 3, 5, 8, 13, 20, 32, 50, 80, 125, 200, 315, 500, 800, 1250, 2000];
 export const AQLS = ['0.010', '0.015', '0.025', '0.040', '0.065', '0.10', '0.15', '0.25', '0.40', '0.65', '1.0', '1.5', '2.5', '4.0', '6.5', '10'];
 // Acceptance numbers run along the table's diagonals: 0, up, down, 1, 2, 3, 5, 7, 10, 14, 21.
 const DIAGONAL = [0, 'up', 'down', 1, 2, 3, 5, 7, 10, 14, 21];
-export function samplingPlan(lotSize, aql) {
+// Tightened inspection: the same samples, stricter acceptance, one column later: 0, down, down, 1, 2, 3, 5, 8, 12, 18.
+const TIGHT = ['down', 0, 'down', 'down', 1, 2, 3, 5, 8, 12, 18];
+export function samplingPlan(lotSize, aql, tightened = false) {
   const n = Math.ceil(Number(lotSize)), a = AQLS.indexOf(String(aql));
   if (!(n >= 1) || a < 0) return null;
   if (n === 1) return { letter: '–', sample: 1, accept: 0, reject: 1, full: true };
   const letter = LOTS.find(([max]) => n <= max)[1];
   let i = LETTERS.indexOf(letter), dir = 0;
   for (;;) {
-    const d = i + a - 14, cell = d < 0 ? 'down' : d > 10 ? 'up' : DIAGONAL[d];
+    const d = i + a - 14, cell = d < 0 ? 'down' : d > 10 ? 'up' : (tightened ? TIGHT : DIAGONAL)[d];
     if (typeof cell === 'number') {
       const full = SIZE[i] >= n;
       return { letter: LETTERS[i], sample: Math.min(SIZE[i], n), accept: cell, reject: cell + 1, full };

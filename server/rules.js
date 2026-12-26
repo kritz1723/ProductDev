@@ -1,62 +1,19 @@
 // Cross-department rules. `guards` stop a step and say why; `effects` carry its consequences to other departments.
 import { toBlocks } from '../shared/sheet.js';
-import { addDays, addMonths, sum, round, empty } from './util.js';
-import { samplingPlan } from './sampling.js';
+import { addDays, addMonths, sum, round } from './util.js';
+import { allYes, competent, lineSum, need, past, raiseNc, same, yes } from '../shared/checks.js';
 import { mgmtInputs, analysisInputs, traceForward } from './reports.js';
 // Departments that already live in their own folder bring their own rules.
 import * as design from '../modules/design/rules.js';
 import * as qms from '../modules/qms/rules.js';
+import * as production from '../modules/production/rules.js';
+import * as qc from '../modules/qc/rules.js';
 import { MODULES } from './modules/index.js';
 
-const yes = (v) => v === 'Yes';
-const past = (d, on) => !!d && d < on;
-const lineSum = (c, type, refId, field, status, item, key = 'qty') => sum(c.pointing(refId, type, field).filter((r) => [].concat(status).includes(r.status)).flatMap((r) => r.data.lines).filter((l) => l.item === item), (l) => l[key]);
 
 /* ---------- shared logic ---------- */
-/** Same record in any revision. */
-const same = (c, a, b) => !!a && !!b && c.get(a).number === c.get(b).number;
+const { openInspection, settleLot } = qc;
 const authorised = (c, device, market, on) => c.all('registration', 'active').some((r) => same(c, r.data.device, device) && r.data.market === market && !past(r.data.expires, on));
-const competent = (c, emp, course, on) => c.pointing(emp, 'training', 'employee').some((t) => t.status === 'completed' && same(c, t.data.course, course) && t.data.date <= on && !past(t.data.expires, on));
-const openNc = (c, id) => c.pointing(id, 'nc').filter((n) => (n.data.lot === id || n.data.source === id) && ['evaluation', 'disposed'].includes(n.status));
-const issuedNet = (c, wo) => c.db.all("SELECT json_extract(r.data,'$.item') item, -sum(m.qty) q FROM moves m JOIN records r ON r.id=m.lot_id WHERE m.parent_id=? AND m.kind IN ('issue','return to stock') GROUP BY 1", wo).map((x) => ({ item: x.item, qty: round(x.q) }));
-const instrumentProblem = (c, id, on) => {
-  const e = c.get(id);
-  if (e.status !== 'active') return `${e.number} ${e.title} is not in service`;
-  if (yes(e.data.calibrate) && (!e.data.cal_due || e.data.cal_due < on)) return `${e.number} ${e.title} is out of calibration (due ${e.data.cal_due ?? 'never done'})`;
-};
-/** The single place that decides what status a lot may have. */
-export function settleLot(c, id, note) {
-  const lot = c.get(id);
-  const recalled = c.pointing(id, 'recall', 'lots').some((r) => r.status === 'active');
-  const status = (() => {
-    if (recalled || openNc(c, id).some((n) => n.data.lot === id)) return 'hold';
-    const ins = c.pointing(id, 'inspection', 'lot').filter((i) => i.data.stage !== 'In-process' && i.status !== 'void');
-    if (!ins.length || ins.some((i) => i.status === 'draft')) return 'quarantine';
-    const last = ins.at(-1);
-    const conceded = last.status === 'rejected' && c.pointing(last.id, 'nc', 'source').some((n) => n.status === 'closed' && n.data.disposition === 'Use as is (concession)');
-    if (last.status === 'rejected' && !conceded) return 'rejected';
-    const src = lot.data.source && c.get(lot.data.source);
-    if (src?.type === 'work_order' && src.status !== 'closed') return src.status === 'rejected' ? 'rejected' : 'quarantine';
-    return 'released';
-  })();
-  return c.setStatus(id, status, note);
-}
-function openInspection(c, lotId, stage, source) {
-  const lot = c.get(lotId), planStage = stage === 'Re-inspection' ? (c.get(lot.data.source ?? lotId).type === 'work_order' ? 'Final' : 'Incoming') : stage;
-  const plan = c.pointing(lot.data.item, 'inspection_plan', 'item').filter((p) => p.status === 'approved' && p.data.stage === planStage).at(-1);
-  const qty = lot.data.qty ?? 0, s = plan && sampleFor(plan, qty);
-  return c.create('inspection', {
-    stage, lot: lotId, source, plan: plan?.id, sample: s?.sample, sampling: s && `${plan.data.sampling}: inspect ${s.sample} of ${qty}, accept on ${s.accept} defective`,
-    tests: plan?.data.characteristics.map(({ characteristic, spec, min, max }) => ({ characteristic, spec, min, max })),
-  }, { note: `For ${c.get(source).number}` });
-}
-export function sampleFor(plan, qty) {
-  const whole = Math.max(1, Math.ceil(qty));
-  if (plan.data.sampling === '100 %') return { sample: whole, accept: 0 };
-  if (plan.data.sampling === 'Fixed sample') return { sample: Math.min(plan.data.fixed, whole), accept: 0 };
-  return samplingPlan(whole, plan.data.aql);
-}
-const raiseNc = (c, d) => c.create('nc', { severity: 'Major', category: 'Other', containment: 'Lot identified and blocked by the system.', due: addDays(c.today, c.settings.ncDays), ...d }, { status: 'evaluation', note: 'Raised by the system' });
 const raiseComplaint = (c, d) => c.create('complaint', { received: c.today, harm: 'Unknown', due: addDays(c.today, c.settings.complaintDays), ...d }, { note: 'Raised by the system from a field report' });
 const assignTraining = (c, emp, d) => {
   const dup = c.pointing(emp, 'training', 'employee').some((t) => ['assigned', 'delivered'].includes(t.status) && ((d.course && t.data.course === d.course) || (d.document && t.data.document === d.document)));
@@ -70,23 +27,15 @@ const set = (d, k, v) => { if (Number.isFinite(v)) d[k] = round(v); else delete 
 export const derive = {
   invoice: money, supplier_bill: money, expense: total, budget: total,
   cost_of_quality(d) { d.total = sum(['prevention', 'appraisal', 'internal', 'external'], (k) => d[k]); set(d, 'pct', d.sales ? Math.round(d.total / d.sales * 10000) / 100 : NaN); },
-  ...design.derive, ...qms.derive,
+  ...design.derive, ...qms.derive, ...production.derive, ...qc.derive,
   supplier_eval(d) { set(d, 'total', d.quality * 0.5 + d.delivery * 0.3 + d.service * 0.2); },
-  inspection(d) {
-    for (const t of d.tests ?? []) if (t.measured !== undefined && (t.min !== undefined || t.max !== undefined)) {
-      const n = Number(t.measured);
-      if (Number.isFinite(n)) t.result = (t.min === undefined || n >= t.min) && (t.max === undefined || n <= t.max) ? 'Pass' : 'Fail';
-    }
-  },
 };
 
 /* ---------- guards ---------- */
-const need = (test, msg) => (c, r, fail) => { if (!test(r.data, c, r)) fail(msg); };
-const allYes = (keys) => (c, r, fail) => { for (const k of keys) if (r.data[k] === 'No') fail(`A check is answered "No": resolve it first (${k.replace(/^[a-z]_/, '')})`); };
 const refsApproved = (keys) => (c, r, fail) => { for (const k of keys) for (const id of r.data[k] ?? []) { const x = c.get(id); if (x.status !== 'approved') fail(`${x.number} must be approved and current`); } };
 
 export const guards = {
-  ...design.guards, ...qms.guards,
+  ...design.guards, ...qms.guards, ...production.guards, ...qc.guards,
   // Management, HR
   'training.deliver': (c, r, fail) => {
     if (!r.data.course && !r.data.document) fail('Choose a course or a document');
@@ -157,7 +106,7 @@ export const guards = {
   'material_issue.post': (c, r, fail) => {
     const wo = c.get(r.data.work_order), parts = c.get(wo.data.bom).data.components.map((x) => x.item);
     if (!['released', 'in_progress'].includes(wo.status)) fail('Work order is not on the floor');
-    const back = r.data.direction !== 'Issue', net = back && issuedNet(c, wo.id);
+    const back = r.data.direction !== 'Issue', net = back && c.issued(wo.id);
     for (const l of r.data.lines) {
       const lot = c.get(l.lot);
       if (!parts.includes(lot.data.item)) fail(`${c.get(lot.data.item).title} is not in the device master record`);
@@ -177,53 +126,7 @@ export const guards = {
     for (const [it, q] of Object.entries(by)) { const o = sum(so.data.lines.filter((l) => l.item === +it), (l) => l.qty), s = shipped(c, so.id, +it); if (round(s + q) > o) fail(`${c.get(+it).title}: ${round(s + q)} shipped against ${o} ordered`); }
   },
   'storage_log.complete': need((d) => yes(d.within) || d.action, 'Say what was done about the out-of-limit reading'),
-  // Production
-  'work_order.release': (c, r, fail) => {
-    const bom = c.get(r.data.bom); if (bom.status !== 'approved') fail(`Device master record ${bom.number} rev ${bom.rev} is no longer current`);
-    for (const s of bom.data.route) if (s.validation) { const v = c.current(s.validation); if (!v) fail(`Step ${s.step}: process validation is not approved`); else if (past(v.data.revalidate, c.today)) fail(`Step ${s.step}: process revalidation is overdue`); }
-  },
-  'work_order.start': (c, r, fail) => { if (!c.pointing(r.id, 'line_clearance', 'work_order').some((l) => l.status === 'completed')) fail('Line clearance has not been signed'); if (!issuedNet(c, r.id).some((x) => x.qty > 0)) fail('No material has been issued'); },
-  'work_order.complete': (c, r, fail) => {
-    const d = r.data, bom = c.get(d.bom), made = round(d.good + d.scrap), net = issuedNet(c, r.id);
-    if (!(made > 0) || made > d.qty) fail(`Good plus scrap must be between 1 and the planned ${d.qty}`);
-    if (!yes(d.labels)) fail('Labels are not reconciled'); if (past(c.today, d.made)) fail('Date of manufacture is in the future');
-    for (const s of bom.data.route) if (!d.operations.some((o) => o.step === s.step && o.operation === s.operation)) fail(`Step ${s.step} ${s.operation} is missing`);
-    for (const o of d.operations) {
-      const n = `Step ${o.step}`; if (!o.operator || !o.date || !o.result) { fail(`${n}: operator, date and result are needed`); continue; }
-      if (o.result !== 'Pass') fail(`${n} failed: raise a nonconformity or rework before completing`);
-      const s = bom.data.route.find((x) => x.step === o.step), emp = c.get(o.operator);
-      if (emp.status !== 'active') fail(`${n}: ${emp.title} is not an active employee`);
-      if (s?.course && !competent(c, o.operator, s.course, o.date)) fail(`${n}: ${emp.title} is not trained for ${c.get(s.course).title}`);
-      if (o.equipment) { const p = instrumentProblem(c, o.equipment, o.date); if (p) fail(`${n}: ${p}`); }
-    }
-    for (const x of bom.data.components) { const want = round(x.qty * made), got = net.find((i) => i.item === x.item)?.qty ?? 0; if (got < want) fail(`${c.get(x.item).title}: ${got} issued, ${want} needed`); }
-  },
-  'work_order.batch_release': (c, r, fail) => {
-    const bom = c.get(r.data.bom), it = c.get(bom.data.item), lot = c.all('lot').find((l) => l.data.source === r.id);
-    if (bom.data.purpose !== 'Commercial') fail('Pilot batches cannot be released for sale');
-    if (it.data.kind === 'Finished device' && !(it.data.device && c.current(it.data.device))) fail('The medical device file is not approved');
-    const ins = c.pointing(lot.id, 'inspection', 'lot').filter((i) => i.data.stage !== 'In-process' && i.status !== 'void'), last = ins.at(-1);
-    const conceded = last?.status === 'rejected' && c.pointing(last.id, 'nc', 'source').some((n) => n.status === 'closed' && n.data.disposition === 'Use as is (concession)');
-    if (ins.some((i) => i.status === 'draft') || !(last?.status === 'accepted' || conceded)) fail('Final inspection is not accepted');
-    for (const n of new Set([...openNc(c, lot.id), ...openNc(c, r.id)].map((x) => x.number))) fail(`${n} is still open`);
-    if (yes(it.data.sterile) && !c.pointing(r.id, 'sterilization', 'work_orders').some((s) => s.status === 'approved')) fail('No accepted sterilization batch covers this lot');
-  },
-  'work_order.cancel': (c, r, fail) => { if (issuedNet(c, r.id).some((x) => x.qty > 0)) fail('Return the issued material first'); },
-  'line_clearance.complete': allYes(['c_previous', 'c_clean', 'c_documents', 'c_materials']),
-  'process_validation.submit': need((d) => [d.iq, d.oq, d.pq].every((x) => x === 'Pass'), 'IQ, OQ and PQ must all pass'),
-  'sterilization.submit': (c, r, fail) => { if (r.data.outcome !== 'Pass' || r.data.indicator !== 'Pass' || r.data.parameters.some((p) => p.result !== 'Pass')) fail('The cycle did not pass: raise a nonconformity'); const v = c.get(r.data.validation); if (v.data.kind !== 'Sterilization') fail('The linked validation is not a sterilization validation'); if (past(v.data.revalidate, r.data.date)) fail('Sterilization validation had expired'); },
-  'environment.complete': need((d) => d.readings.every((x) => x.result === 'Pass') || d.action, 'Say what was done about the failed reading'),
-  'rework.approve': (c, r, fail) => { const n = c.get(r.data.nc); if (n.data.lot !== r.data.lot) fail('Lot differs from the nonconformity'); if (n.status !== 'disposed' || n.data.disposition !== 'Rework') fail('The nonconformity has no approved rework disposition'); },
-  // QC, maintenance
-  'inspection_plan.submit': (c, r, fail) => { if (r.data.sampling.startsWith('AQL') && !r.data.aql) fail('Choose an AQL'); if (r.data.sampling === 'Fixed sample' && !r.data.fixed) fail('Enter the fixed sample size'); },
-  'inspection.accept': (c, r, fail) => {
-    const d = r.data, plan = d.plan && c.get(d.plan); if (past(c.today, d.date)) fail('Inspection date is in the future');
-    for (const t of d.tests) { if (!t.result) fail(`${t.characteristic}: no result`); else if (t.result !== 'Pass') fail(`${t.characteristic} failed: reject the lot`); if (t.instrument) { const p = instrumentProblem(c, t.instrument, d.date); if (p) fail(p); } }
-    if (plan) {
-      for (const x of plan.data.characteristics) if (!d.tests.some((t) => t.characteristic === x.characteristic)) fail(`${x.characteristic} was not tested`);
-      const s = sampleFor(plan, c.get(d.lot).data.qty ?? 1); if (d.sample < s.sample) fail(`Sample must be at least ${s.sample}`); if (d.defects > s.accept) fail(`${d.defects} defective units, the plan accepts ${s.accept}`);
-    } else if (d.defects > 0) fail('Defective units found and no plan allows any');
-  },
+  // Maintenance
   'equipment.activate': (c, r, fail) => { if (!yes(r.data.calibrate)) return; if (!r.data.cal_months) fail('Calibration interval is missing'); if (!r.data.cal_due || past(r.data.cal_due, c.today)) fail('Record a valid calibration first'); },
   'calibration.complete': (c, r, fail) => { if (r.data.points.some((p) => p.result === 'Fail') !== (r.data.outcome === 'Fail')) fail('Outcome does not match the point results'); if (r.data.outcome === 'Fail' && !r.data.impact) fail('Assess the validity of earlier results'); if (past(c.today, r.data.date)) fail('Date is in the future'); if (yes(c.get(r.data.equipment).data.calibrate) && !c.get(r.data.equipment).data.cal_months) fail('The instrument has no calibration interval'); },
   // Service, application support
@@ -241,7 +144,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
-  ...design.effects, ...qms.effects,
+  ...design.effects, ...qms.effects, ...production.effects, ...qc.effects,
   'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
@@ -273,22 +176,6 @@ export const effects = {
     }
     if ([...new Set(so.data.lines.map((l) => l.item))].every((it) => shipped(c, so.id, it) >= sum(so.data.lines.filter((l) => l.item === it), (l) => l.qty))) c.setStatus(so.id, 'fulfilled', 'Fully dispatched');
   },
-  'work_order.release': (c, r) => { c.patch(r.id, { operations: c.get(r.data.bom).data.route.map(({ step, operation, course, validation }) => ({ step, operation, course, validation })) }); },
-  'work_order.complete': (c, r) => {
-    if (!r.data.good) { c.setStatus(r.id, 'rejected', 'No good units'); return; }
-    const bom = c.get(r.data.bom), life = bom.data.shelf_life;
-    const lot = c.create('lot', { item: bom.data.item, lot_no: r.data.lot_no, expiry: life && addMonths(r.data.made, life), location: 'Finished goods quarantine', source: r.id });
-    c.move(lot.id, r.data.good, 'production', r.id); openInspection(c, lot.id, 'Final', r.id);
-  },
-  'work_order.batch_release': (c, r) => { const { id } = c.all('lot').find((l) => l.data.source === r.id); c.patch(id, { location: 'Finished goods store' }, `Batch release ${r.number}`); settleLot(c, id, `Batch release ${r.number}`); },
-  'work_order.reject': (c, r) => c.setStatus(c.all('lot').find((l) => l.data.source === r.id).id, 'rejected', `Batch rejected ${r.number}`),
-  'rework.complete': (c, r) => { openInspection(c, r.data.lot, 'Re-inspection', r.id); },
-  'inspection.accept': (c, r) => { if (r.data.stage !== 'In-process') settleLot(c, r.data.lot, `Inspection ${r.number} accepted`); },
-  'inspection.reject': (c, r, comment) => {
-    raiseNc(c, { title: `Failed ${r.data.stage.toLowerCase()} inspection: ${c.get(r.data.lot).title}`, origin: { Incoming: 'Incoming', 'In-process': 'In-process' }[r.data.stage] ?? 'Final', lot: r.data.lot, source: r.id, description: comment });
-    settleLot(c, r.data.lot, `Inspection ${r.number} rejected`);
-  },
-  'inspection.void': (c, r) => settleLot(c, r.data.lot, `Inspection ${r.number} voided`),
   'calibration.complete': (c, r) => {
     const e = c.get(r.data.equipment);
     if (yes(r.data.usable)) { if (e.data.cal_months) c.patch(e.id, { cal_due: addMonths(r.data.date, e.data.cal_months) }, r.number); } else if (e.status === 'active') c.setStatus(e.id, 'out', `Calibration ${r.number}`);
@@ -324,7 +211,7 @@ const DOC_TEMPLATES = {
   'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
 };
 export const tools = {
-  ...design.tools, ...qms.tools,
+  ...design.tools, ...qms.tools, ...production.tools, ...qc.tools,
   'audit_program.suggest': (c, r) => qms.tools['audit_program.suggest'](c, r, { departments: MODULES.map((m) => ({ key: m.key, name: m.name, clauses: [...new Set(Object.values(m.types).flatMap((t) => t.clauses))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) })) }),
   'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),
@@ -341,31 +228,12 @@ export const tools = {
     return { consignees: Object.values(out) };
   },
   'material_issue.fefo': (c, r) => {
-    const wo = c.get(r.data.work_order), bom = c.get(wo.data.bom), net = issuedNet(c, wo.id), lines = [];
+    const wo = c.get(r.data.work_order), bom = c.get(wo.data.bom), net = c.issued(wo.id), lines = [];
     for (const x of bom.data.components) {
       let want = round(x.qty * wo.data.qty - (net.find((n) => n.item === x.item)?.qty ?? 0));
       for (const l of c.pointing(x.item, 'lot', 'item').filter((k) => k.status === 'released' && k.data.qty > 0 && !past(k.data.expiry, c.today)).sort((a, b) => (a.data.expiry ?? '9999').localeCompare(b.data.expiry ?? '9999') || a.id - b.id)) { if (want <= 0) break; const qty = Math.min(want, l.data.qty); lines.push({ lot: l.id, qty }); want = round(want - qty); }
     }
     return { direction: 'Issue', ...(lines.length && { lines }) };
-  },
-  'production_plan.demand': (c) => {
-    const need = {}; for (const so of c.all('sales_order', 'accepted')) for (const l of so.data.lines) need[l.item] = round((need[l.item] ?? 0) + l.qty);
-    for (const so of c.all('sales_order', 'accepted')) for (const it of new Set(so.data.lines.map((l) => l.item))) need[it] = round(need[it] - shipped(c, so.id, it));
-    return { demand: Object.entries(need).map(([it, q]) => ({ item: +it, qty: round(q - sum(c.pointing(+it, 'lot', 'item').filter((l) => l.status === 'released'), (l) => l.data.qty)) })).filter((x) => x.qty > 0) };
-  },
-  'production_plan.mrp': (c, r) => {
-    const need = {}, explode = (item, qty, path) => {
-      const bom = c.pointing(item, 'bom', 'item').filter((b) => b.status === 'approved' && b.data.purpose === 'Commercial').at(-1);
-      if (!bom || path.includes(item)) { need[item] = round((need[item] ?? 0) + qty); return; }
-      for (const x of bom.data.components) explode(x.item, x.qty * qty, [...path, item]);
-    };
-    for (const d of r.data.demand ?? []) explode(d.item, d.qty, []);
-    return { materials: Object.entries(need).map(([k, n]) => {
-      const item = +k, lots = c.pointing(item, 'lot', 'item'), stock = sum(lots.filter((l) => l.status === 'released' && !past(l.data.expiry, c.today)), (l) => l.data.qty);
-      const onOrder = sum(c.all('purchase_order', 'issued').flatMap((p) => p.data.lines.filter((l) => l.item === item).map((l) => l.qty)).concat(c.all('purchase_order', 'issued').map((p) => -lineSum(c, 'grn', p.id, 'po', 'posted', item))));
-      const incoming = round(Math.max(0, onOrder) + sum(lots.filter((l) => l.status === 'quarantine'), (l) => l.data.qty));
-      return { item, need: n, stock, incoming, shortage: round(Math.max(0, n - stock - incoming)) };
-    }) };
   },
   'invoice.from_dispatch': (c, r) => {
     if (!r.data.dispatch) return {};

@@ -3,10 +3,10 @@ import { seed, PASSWORD } from '../server/demo.js'; import { traceForward, trace
 const e = seed(join(mkdtempSync(join(tmpdir(), 'qms-')), 't.db')), U = Object.fromEntries(e.auth.list().map((u) => [u.username, u])), A = U.author, B = U.approver, T = today();
 const go = (r, a, u = B, comment = 'reason') => e.transition(u, r.id, a, { password: PASSWORD, comment }), last = (t) => e.all(t).at(-1);
 const refuses = (fn, re) => assert.throws(fn, (x) => { const m = [x.message, ...(x.problems ?? [])].join(' | '); assert.match(m, re); return true; });
-const lot = (n) => e.all('lot').find((l) => l.data.lot_no === n), pump = e.all('item').find((i) => i.data.code === 'FS-100');
+const lot = (n) => e.all('lot').find((l) => l.data.lot_no === n), order = (n) => e.all('work_order').find((w) => w.data.lot_no === n), pump = e.all('item').find((i) => i.data.code === 'FS-100');
 
 test('one finished lot traces back to suppliers and forward to the customer', () => {
-  const l = lot('FS100-26-001'), back = traceBack(e, l.id); assert.equal(back.parts.length, 4); assert.ok(back.parts.every((p) => p.supplier));
+  const l = lot('FS100-26-001'), back = traceBack(e, l.id); assert.equal(new Set(back.parts.map((p) => e.get(p.lot).data.item)).size, 4); assert.ok(back.parts.every((p) => p.supplier));
   assert.deepEqual(traceForward(e, back.parts[0].lot).shipments.map((s) => [e.get(s.customer).title, s.qty]), [['City General Hospital', 40]]);
 });
 test('ledger equals stock on every lot and nothing is negative', () => { for (const l of e.all('lot')) { const q = e.db.get('SELECT sum(qty) q FROM moves WHERE lot_id=?', l.id).q; assert.ok(Math.abs(q - l.data.qty) < 1e-6 && q >= 0); } });
@@ -28,10 +28,10 @@ test('receipt cannot exceed the order; bill cannot exceed the receipt', () => {
 test('quarantined and failed product cannot be issued, shipped or released', () => {
   const q = lot('FS100-26-002'), so = e.all('sales_order')[1], ds = (l, qty, serials) => e.create(A, 'dispatch', { order: so.id, date: T, lines: [{ lot: l.id, qty, serials }], consignee: 'c', carrier: 'c', packaging: 'Pass', transport: 't' });
   refuses(() => go(ds(q, 1), 'post', A), /not released/); refuses(() => go(ds(lot('FS100-26-001'), 9), 'post', A), /only 8 on hand/); refuses(() => go(ds(lot('FS100-26-001'), 2, 'one'), 'post', A), /1 serial numbers for 2/);
-  assert.equal(lot('FS100-26-001').data.qty, 8); refuses(() => go(last('work_order'), 'batch_release'), /Final inspection is not accepted/);
+  assert.equal(lot('FS100-26-001').data.qty, 8); refuses(() => go(order('FS100-26-002'), 'batch_release'), /Final inspection is not accepted/);
 });
 test('rejected final inspection, rework, re-inspection and release', () => {
-  const l = lot('FS100-26-002'), ins = e.pointing(l.id, 'inspection', 'lot')[0], wo = last('work_order');
+  const l = lot('FS100-26-002'), ins = e.pointing(l.id, 'inspection', 'lot')[0], wo = order('FS100-26-002');
   const flow = e.all('equipment').find((x) => x.data.serial === 'FA-01'), fill = (i, bad) => e.update(U.inspector, i.id, { date: T, defects: 0, tests: i.data.tests.map((t) => ({ ...t, instrument: flow.id, measured: t.min === undefined ? 'ok' : bad ? '99' : '1', result: 'Pass' })) });
   fill(ins, true); refuses(() => go(ins, 'accept', U.inspector), /failed: reject/); go(ins, 'reject', U.inspector);
   const nc = last('nc'); assert.equal(lot('FS100-26-002').status, 'hold'); refuses(() => go(wo, 'batch_release'), /still open/);

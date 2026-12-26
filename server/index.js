@@ -12,9 +12,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 const STATIC = { '/': 'public/index.html' };
 for (const f of ['app.js', 'ui.js', 'editor.js', 'admin.js', 'style.css', 'fonts/inter.woff2', 'fonts/inter-ext.woff2']) STATIC[`/${f}`] = `public/${f}`;
-for (const f of ['sheet', 'zip', 'pdf', 'export', 'settings', 'access', 'layout']) STATIC[`/shared/${f}.js`] = `shared/${f}.js`;
+for (const f of ['sheet', 'zip', 'pdf', 'export', 'settings', 'access', 'layout', 'calc', 'checks', 'sampling']) STATIC[`/shared/${f}.js`] = `shared/${f}.js`;
 // Only the browser half of a department module is served.
-for (const f of ['design/logic', 'design/screen', 'qms/logic', 'qms/capa', 'qms/screen']) STATIC[`/modules/${f}.js`] = `modules/${f}.js`;
+for (const f of ['design/logic', 'design/screen', 'qms/logic', 'qms/capa', 'qms/screen', 'production/logic', 'production/screen', 'qc/logic', 'qc/screen']) STATIC[`/modules/${f}.js`] = `modules/${f}.js`;
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
 const JSON_LIMIT = 4e6, FILE_LIMIT = 25e6;
 

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { TYPES, MODULES } from '../server/modules/index.js'; import { CLAUSES } from '../server/clauses.js'; import { guards, effects, tools } from '../server/rules.js';
-import { samplingPlan, capability } from '../server/sampling.js'; import { addMonths } from '../server/util.js';
+import { samplingPlan, capability } from '../shared/sampling.js'; import { addMonths } from '../server/util.js';
 
 test('every clause is owned by at least one function', () => { const used = new Set(Object.values(TYPES).flatMap((t) => t.clauses)); assert.deepEqual(Object.keys(CLAUSES).filter((c) => !used.has(c)), []); });
 test('every rule and tool refers to a real step', () => {
