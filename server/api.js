@@ -4,6 +4,7 @@ import * as design from '../modules/design/api.js';
 import * as qms from '../modules/qms/api.js';
 import * as production from '../modules/production/api.js';
 import * as qc from '../modules/qc/api.js';
+import * as maintenance from '../modules/maintenance/api.js';
 import { samplingPlan, capability, AQLS } from '../shared/sampling.js';
 import * as rep from './reports.js';
 import { ACTIONS, CAPS } from './rbac.js';
@@ -17,7 +18,7 @@ const auditOnly = (user) => { if (!user.caps.includes('audit') && !user.admin) t
 export const routes = [
   ['GET', '/api/meta', ({ e, user }) => ({ modules: meta().map((m) => ({ ...m, types: m.types.filter((t) => e.canRead(user, t.id) || e.canCreate(user, t.id)).map((t) => ({ ...t, canCreate: e.canCreate(user, t.id) })) })).filter((m) => m.types.length), settings: e.settings.get(), actions: ACTIONS, caps: CAPS, users: e.auth.list().map(({ id, name, active }) => ({ id, name, active })), me: user, aqls: AQLS, allModules: rep.modulesFor({ admin: true }) })],
   ['GET', '/api/home', ({ e, user }) => ({ work: rep.workList(e, user), kpis: rep.kpis(e).filter((k) => e.canRead(user, k.type)), counts: rep.moduleCounts(e, user), nc: e.canRead(user, 'nc') ? rep.pareto(e, 'nc', 'category') : null, complaints: e.canRead(user, 'complaint') ? rep.monthly(e, 'complaint', 'received') : null })],
-  ...qms.routes, ...production.routes, ...qc.routes,
+  ...qms.routes, ...production.routes, ...qc.routes, ...maintenance.routes,
   ...design.routes,
   ['GET', '/api/search', ({ e, user, query }) => e.search(user, query.q)],
   ['GET', '/api/clauses', ({ e, user }) => rep.clauseMatrix(e, user)],
@@ -28,7 +29,7 @@ export const routes = [
   ['GET', '/api/record/:id', ({ e, user, params }) => {
     const v = e.view(user, params.id), r = v.record, brief = (id) => { const x = e.get(id); v.refs[id] ??= e.brief(user, x); return id; };
     if (r.type === 'design_project') design.extend(e, user, v, brief);
-    for (const m of [qms, production, qc]) m.extend(e, user, v, brief);
+    for (const m of [qms, production, qc, maintenance]) m.extend(e, user, v, brief);
     if (r.type === 'lot') {
       const f = rep.traceForward(e, r.id), walk = (n) => { brief(n.lot); if (n.source) brief(n.source); if (n.supplier) brief(n.supplier); n.item = e.brief(user, e.get(e.get(n.lot).data.item)); n.parts.forEach(walk); return n; };
       f.used.forEach((u) => { brief(u.work_order); u.lots.forEach(brief); }); f.shipments.forEach((s) => { brief(s.customer); brief(s.ref); brief(s.lot); });

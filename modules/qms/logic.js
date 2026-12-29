@@ -73,7 +73,7 @@ export function qmsView(c, t, r, guards) {
 export const clauseList = (s) => String(s ?? '').split(/[\s,;]+/).filter(Boolean);
 
 /** Everything that tells the story of a case: what it came from, what it led to. Two steps out from the record. */
-const CASE = ['nc', 'complaint', 'capa', 'audit', 'vigilance', 'recall', 'change_request', 'design_change', 'extension', 'rework', 'inspection', 'process_check', 'retest', 'lot', 'document', 'process_risk', 'risk', 'service_request', 'rma', 'calibration', 'feedback', 'app_ticket', 'security_incident'];
+const CASE = ['nc', 'complaint', 'capa', 'audit', 'vigilance', 'recall', 'change_request', 'design_change', 'extension', 'rework', 'inspection', 'process_check', 'retest', 'lot', 'document', 'process_risk', 'risk', 'service_request', 'rma', 'calibration', 'oot', 'feedback', 'app_ticket', 'security_incident'];
 const HUB = ['lot', 'document', 'risk', 'audit'], REFS = ['source', 'result', 'sources', 'capa', 'complaint', 'nc', 'lot', 'lots', 'changed', 'affects', 'record'];
 export function caseRecords(c, id) {
   const seen = new Set([id]); let edge = [id];

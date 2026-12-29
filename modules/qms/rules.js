@@ -22,6 +22,7 @@ export const guards = {
     if (yes(d.delivered) && !d.field_action) fail('Affected product was delivered: state the effect on users and the action in the field');
   },
   'nc.close': (c, r, fail) => {
+    if (r.data.source) for (const x of c.pointing(r.data.source, 'oot', 'calibration')) if (['draft', 'review'].includes(x.status)) fail(`${x.number}: the results measured with this instrument are not assessed yet`);
     if (r.data.disposition !== 'Rework') return;
     const rw = c.pointing(r.id, 'rework', 'nc').filter((x) => x.status === 'completed').at(-1); if (!rw) { fail('Rework is not completed'); return; }
     if (!c.pointing(rw.id, 'inspection', 'source').some((i) => i.status === 'accepted')) fail('Re-inspection after rework is not accepted');

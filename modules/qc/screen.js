@@ -18,7 +18,7 @@ export function controlChart(s) {
     svg('polyline', { class: 'run', points: v.map((z, i) => `${x(i)},${y(z)}`).join(' ') }),
     s.points.map((p, i) => { const why = flags.get(i), tip = `${p.n ? `${p.n}: ` : `Reading ${i + 1}: `}${fmt(p.v)}${why ? `, ${why}` : ''}`, X = x(i), Y = y(p.v); return svg('g', { class: `pt ${why ? 'sig' : ''}`, 'data-tip': tip }, svg('rect', { x: X - Math.max(5, (Wd - R) / v.length / 2), y: T, width: Math.max(10, (Wd - R) / v.length), height: Hg - T - B, class: 'hit' }), why ? svg('path', { d: `M${X} ${Y - 7}l7 7-7 7-7-7z` }) : svg('circle', { cx: X, cy: Y, r: 4 })); }),
     svg('text', { x: L, y: Hg - 5 }, 'First reading'), svg('text', { x: Wd - R, y: Hg - 5, 'text-anchor': 'end' }, 'Latest')),
-    h('figcaption', { cls: 'key' }, h('span', {}, h('u', { cls: 'k-spec' }), 'Specification limit'), h('span', {}, h('u', { cls: 'k-ctl' }), 'Control limit'), s.signals.length ? h('span', {}, h('b', { cls: 'k-sig' }, '◆'), 'Signal') : null));
+    h('figcaption', { cls: 'key' }, [s.min, s.max].some(Number.isFinite) ? h('span', {}, h('u', { cls: 'k-spec' }), 'Specification limit') : null, c.within ? h('span', {}, h('u', { cls: 'k-ctl' }), 'Control limit') : null, s.signals.length ? h('span', {}, h('b', { cls: 'k-sig' }, '◆'), 'Signal') : null));
 }
 const verdict = (s) => { const k = s.stats?.cpk; if (k === undefined || k === null) return null; const [cls, x] = k >= 1.33 ? ['done', 'Capable'] : k >= 1 ? ['open', 'Just capable'] : ['bad', 'Not capable']; return h('span', { cls: `st ${cls}` }, `${x}, Cpk ${fmt(Math.round(k * 100) / 100)}`); };
 /** One card for each characteristic, with its chart, its figures and what the chart says. */

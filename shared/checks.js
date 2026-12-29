@@ -14,6 +14,7 @@ export const instrumentProblem = (c, id, on) => {
   const e = c.get(id);
   if (e.status !== 'active') return `${e.number} ${e.title} is not in service`;
   if (yes(e.data.calibrate) && (!e.data.cal_due || e.data.cal_due < on)) return `${e.number} ${e.title} is out of calibration (due ${e.data.cal_due ?? 'never done'})`;
+  if (yes(e.data.pm_stop) && past(e.data.pm_due, on)) return `${e.number} ${e.title} is overdue for maintenance (due ${e.data.pm_due})`;
 };
 export const lineSum = (c, type, refId, field, status, item, key = 'qty') => sum(c.pointing(refId, type, field).filter((r) => [].concat(status).includes(r.status)).flatMap((r) => r.data.lines).filter((l) => l.item === item), (l) => l[key]);
 export const raiseNc = (c, d) => c.create('nc', { severity: 'Major', category: 'Other', containment: 'Lot identified and blocked by the system.', due: addDays(c.today, c.settings.ncDays), ...d }, { status: 'evaluation', note: 'Raised by the system' });

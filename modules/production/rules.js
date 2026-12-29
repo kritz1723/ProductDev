@@ -1,6 +1,7 @@
 // Production: what stops a step, and what follows from it. The guards also run in the browser demo.
 import { addMonths, round, sum } from '../../shared/calc.js';
 import { allYes, lineSum, need, past, yes } from '../../shared/checks.js';
+import { reportBreakdown } from '../maintenance/rules.js';
 import { openChecks, openInspection, settleLot } from '../qc/rules.js';
 import { checkGaps, commercialBom, lotOf, materials, oee, releaseList, stepProblems } from './logic.js';
 
@@ -38,6 +39,8 @@ export const guards = {
 };
 
 export const effects = {
+  // A breakdown on a named machine opens a repair order
+  'shift_log.complete': (c, r) => { for (const s of r.data.stops ?? []) if (s.reason === 'Breakdown' && s.equipment) reportBreakdown(c, s.equipment, s.note || `Stopped on ${r.data.line}`, { on: r.data.date, note: `From shift log ${r.number}` }); },
   'work_order.release': (c, r) => { c.patch(r.id, { operations: c.get(r.data.bom).data.route.map(({ step, operation, document, course, validation, param, min, max }) => ({ step, operation, document, course, validation, param, min, max })) }); },
   'work_order.start': (c, r) => openChecks(c, r),
   'work_order.complete': (c, r) => {

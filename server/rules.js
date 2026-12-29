@@ -8,6 +8,7 @@ import * as design from '../modules/design/rules.js';
 import * as qms from '../modules/qms/rules.js';
 import * as production from '../modules/production/rules.js';
 import * as qc from '../modules/qc/rules.js';
+import * as maintenance from '../modules/maintenance/rules.js';
 import { MODULES } from './modules/index.js';
 
 
@@ -27,7 +28,7 @@ const set = (d, k, v) => { if (Number.isFinite(v)) d[k] = round(v); else delete 
 export const derive = {
   invoice: money, supplier_bill: money, expense: total, budget: total,
   cost_of_quality(d) { d.total = sum(['prevention', 'appraisal', 'internal', 'external'], (k) => d[k]); set(d, 'pct', d.sales ? Math.round(d.total / d.sales * 10000) / 100 : NaN); },
-  ...design.derive, ...qms.derive, ...production.derive, ...qc.derive,
+  ...design.derive, ...qms.derive, ...production.derive, ...qc.derive, ...maintenance.derive,
   supplier_eval(d) { set(d, 'total', d.quality * 0.5 + d.delivery * 0.3 + d.service * 0.2); },
 };
 
@@ -35,7 +36,7 @@ export const derive = {
 const refsApproved = (keys) => (c, r, fail) => { for (const k of keys) for (const id of r.data[k] ?? []) { const x = c.get(id); if (x.status !== 'approved') fail(`${x.number} must be approved and current`); } };
 
 export const guards = {
-  ...design.guards, ...qms.guards, ...production.guards, ...qc.guards,
+  ...design.guards, ...qms.guards, ...production.guards, ...qc.guards, ...maintenance.guards,
   // Management, HR
   'training.deliver': (c, r, fail) => {
     if (!r.data.course && !r.data.document) fail('Choose a course or a document');
@@ -126,9 +127,6 @@ export const guards = {
     for (const [it, q] of Object.entries(by)) { const o = sum(so.data.lines.filter((l) => l.item === +it), (l) => l.qty), s = shipped(c, so.id, +it); if (round(s + q) > o) fail(`${c.get(+it).title}: ${round(s + q)} shipped against ${o} ordered`); }
   },
   'storage_log.complete': need((d) => yes(d.within) || d.action, 'Say what was done about the out-of-limit reading'),
-  // Maintenance
-  'equipment.activate': (c, r, fail) => { if (!yes(r.data.calibrate)) return; if (!r.data.cal_months) fail('Calibration interval is missing'); if (!r.data.cal_due || past(r.data.cal_due, c.today)) fail('Record a valid calibration first'); },
-  'calibration.complete': (c, r, fail) => { if (r.data.points.some((p) => p.result === 'Fail') !== (r.data.outcome === 'Fail')) fail('Outcome does not match the point results'); if (r.data.outcome === 'Fail' && !r.data.impact) fail('Assess the validity of earlier results'); if (past(c.today, r.data.date)) fail('Date is in the future'); if (yes(c.get(r.data.equipment).data.calibrate) && !c.get(r.data.equipment).data.cal_months) fail('The instrument has no calibration interval'); },
   // Service, application support
   'installation.complete': (c, r, fail) => { for (const x of r.data.checks) if (x.result !== 'Pass') fail(`Check "${x.check}" did not pass`); },
   'service_request.complete': (c, r, fail) => { if (r.data.test !== 'Pass') fail('The unit did not pass its safety and function test'); for (const p of r.data.parts ?? []) if (c.get(p.lot).status !== 'released' || past(c.get(p.lot).data.expiry, c.today)) fail(`Part lot ${c.get(p.lot).data.lot_no} cannot be used`); },
@@ -144,7 +142,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
-  ...design.effects, ...qms.effects, ...production.effects, ...qc.effects,
+  ...design.effects, ...qms.effects, ...production.effects, ...qc.effects, ...maintenance.effects,
   'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
@@ -176,12 +174,6 @@ export const effects = {
     }
     if ([...new Set(so.data.lines.map((l) => l.item))].every((it) => shipped(c, so.id, it) >= sum(so.data.lines.filter((l) => l.item === it), (l) => l.qty))) c.setStatus(so.id, 'fulfilled', 'Fully dispatched');
   },
-  'calibration.complete': (c, r) => {
-    const e = c.get(r.data.equipment);
-    if (yes(r.data.usable)) { if (e.data.cal_months) c.patch(e.id, { cal_due: addMonths(r.data.date, e.data.cal_months) }, r.number); } else if (e.status === 'active') c.setStatus(e.id, 'out', `Calibration ${r.number}`);
-    if (r.data.outcome === 'Fail') raiseNc(c, { title: `Out of tolerance: ${e.title}`, origin: 'Calibration', source: r.id, description: r.data.impact, containment: 'Instrument adjusted or taken out of service.' });
-  },
-  'maintenance_order.complete': (c, r) => { const e = c.get(r.data.equipment); if (r.data.kind === 'Preventive' && e.data.pm_months) c.patch(e.id, { pm_due: addMonths(r.data.done, e.data.pm_months) }, r.number); if (yes(r.data.requalify) && e.status === 'active') c.setStatus(e.id, 'out', `${r.number}: requalification needed`); },
   'nc.raise': (c, r) => { if (r.data.lot) settleLot(c, r.data.lot, `${r.number} raised`); },
   'nc.dispose': (c, r) => { if (yes(r.data.capa_needed) && !r.data.capa) { const k = c.create('capa', { title: r.title, kind: 'Corrective', sources: [r.id], ...(r.data.severity === 'Critical' && { method: '8D' }), statement: r.data.description, risk: { Critical: 'High', Major: 'Medium', Minor: 'Low' }[r.data.severity], owner: c.user.id, due: addDays(c.today, c.settings.capaDays) }); c.patch(r.id, { capa: k.id }); } },
   'nc.close': (c, r) => {
@@ -211,7 +203,7 @@ const DOC_TEMPLATES = {
   'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
 };
 export const tools = {
-  ...design.tools, ...qms.tools, ...production.tools, ...qc.tools,
+  ...design.tools, ...qms.tools, ...production.tools, ...qc.tools, ...maintenance.tools,
   'audit_program.suggest': (c, r) => qms.tools['audit_program.suggest'](c, r, { departments: MODULES.map((m) => ({ key: m.key, name: m.name, clauses: [...new Set(Object.values(m.types).flatMap((t) => t.clauses))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) })) }),
   'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),

@@ -220,9 +220,14 @@ Infrastructure, equipment upkeep and measurement traceability.
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
 | Equipment & instrument | 6.3, 7.6, 7.5.1 | Register with qualification, maintenance and calibration due dates. | New, not in use → In service → Out of service |
-| Calibration | 7.6 | As-found and as-left results traceable to standards. Failure triggers impact assessment. | Draft → Recorded |
-| Maintenance order | 6.3 | Preventive and breakdown work. Any department can request it. | Requested → Completed |
+| Equipment qualification | 6.3, 7.5.6 | Shows that equipment is installed and works as intended: when new, moved, repaired or changed. | Draft → In review → Qualified |
 | Facility & utility | 6.3, 6.4.1, 6.4.2 | Buildings, cleanrooms, HVAC, compressed air, water, pest control. | Draft → In review → Qualified |
+| Maintenance plan | 6.3 | What is done to which equipment and how often. The orders open by themselves. | Draft → In review → Approved |
+| Maintenance order | 6.3 | Preventive and breakdown work. Any department can request it. | Requested → Work started → Completed |
+| Check before use | 6.3, 7.6 | Operator check from the maintenance plan. A failure takes the equipment out of service. | Draft → Checked |
+| Calibration procedure | 7.6 | Points and tolerances for one kind of instrument. | Draft → In review → Approved |
+| Calibration | 7.6 | As-found and as-left results traceable to standards. A failure opens an assessment of everything measured before. | Draft → Recorded |
+| Out-of-tolerance assessment | 7.6, 8.3.1 | Which earlier results and lots a failed instrument touched, and what happens to them. | Draft → In review → Approved |
 
 ## Service
 
@@ -294,7 +299,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 5.6 | Management review | Management review, Action item |
 | 6.1 | Provision of resources | Resource request, Recruitment, Department budget |
 | 6.2 | Human resources – competence, training, awareness | Job description, Recruitment, Employee, Training course, Training record |
-| 6.3 | Infrastructure | Equipment & instrument, Maintenance order, Facility & utility, IT system register, Backup restore test, Safety inspection & drill |
+| 6.3 | Infrastructure | Equipment & instrument, Equipment qualification, Facility & utility, Maintenance plan, Maintenance order, Check before use, IT system register, Backup restore test, Safety inspection & drill |
 | 6.4.1 | Work environment | Personnel health & hygiene, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
 | 6.4.2 | Contamination control | Personnel health & hygiene, Line clearance & cleanliness, Environment monitoring, Facility & utility, Returned product (RMA), Waste disposal |
 | 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk management plan, Risk (ISO 14971), FMEA worksheet, Risk management report, Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
@@ -319,13 +324,13 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.5.3 | Installation activities | Installation report, Go-live & application visit, User training |
 | 7.5.4 | Servicing activities | Installed base, Service visit, Go-live & application visit |
 | 7.5.5 | Particular requirements – sterile devices | Sterilization batch |
-| 7.5.6 | Validation of processes | Software validation, Process validation |
+| 7.5.6 | Validation of processes | Software validation, Process validation, Equipment qualification |
 | 7.5.7 | Validation – sterilization and sterile barrier systems | Process validation, Sterilization batch |
 | 7.5.8 | Identification | Item master, Lot / stock, Stock count & adjustment, Goods receipt, Work order / batch record, Line clearance & cleanliness, Label reconciliation, Demo & loan unit |
 | 7.5.9 | Traceability | Customer, Distributor agreement, Lot / stock, Material issue / return, Dispatch, Work order / batch record, Label reconciliation, Certificate of conformity, Installed base, Demo & loan unit |
 | 7.5.10 | Customer property | Customer property |
 | 7.5.11 | Preservation of product | Lot / stock, Stock count & adjustment, Storage condition log, Dispatch, Retained sample |
-| 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Failed result investigation, Test method validation, Equipment & instrument, Calibration |
+| 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Failed result investigation, Test method validation, Equipment & instrument, Check before use, Calibration procedure, Calibration, Out-of-tolerance assessment |
 | 8.1 | Measurement, analysis and improvement – general | Process monitoring, Data analysis, Test method validation |
 | 8.2.1 | Feedback | Post-market surveillance, Customer feedback, Literature search, Post-market clinical follow-up, Application query, Security incident |
 | 8.2.2 | Complaint handling | Complaint, Service visit, Application query |
@@ -333,7 +338,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 8.2.4 | Internal audit | Audit programme, Audit |
 | 8.2.5 | Monitoring and measurement of processes | QMS process, Process monitoring, Shift log, In-process check |
 | 8.2.6 | Monitoring and measurement of product | Dispatch, Work order / batch record, Inspection & test record, In-process check, Failed result investigation, Certificate of conformity, Retained sample, Inspection plan, Test method validation |
-| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension, Failed result investigation |
+| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension, Failed result investigation, Out-of-tolerance assessment |
 | 8.3.2 | Nonconformity detected before delivery | Nonconformity |
 | 8.3.3 | Nonconformity detected after delivery | Nonconformity, Advisory notice / recall, Returned product (RMA) |
 | 8.3.4 | Rework | Rework order |
