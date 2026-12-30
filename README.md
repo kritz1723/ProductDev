@@ -1,6 +1,6 @@
 # MedQMS
 
-An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 124 functions, and what one department signs controls what the next can do.
+An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 153 functions, and what one department signs controls what the next can do.
 
 It needs Node.js 22.13 or later and has no other dependencies. Every function's list has a **Workflow** view with its steps, who does them and what is signed.
 
@@ -26,7 +26,7 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 
 ## Put it online
 
-**The demo** runs the same engine in the browser, on a sample company. Visitors can add, sign and approve records in every department, work as different people, and follow seven guided workflows. Their changes stay in their own browser, never on a server, and "Start over" removes them. It is for trying out only: do not enter real records. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same. On each push to `main`, `.github/workflows/pages.yml` runs the tests, builds the demo and deploys it to GitHub Pages.
+**The demo** runs the same engine in the browser, on a sample company. Visitors can add, sign and approve records in every department, work as different people, and follow eight guided workflows. Their changes stay in their own browser, never on a server, and "Start over" removes them. It is for trying out only: do not enter real records. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same. On each push to `main`, `.github/workflows/pages.yml` runs the tests, builds the demo and deploys it to GitHub Pages.
 
 **The working system** needs one server with a permanent disk, because all records are in one database file. Serverless hosts lose that file. `render.yaml` describes such a server for Render: create a Blueprint from this repository, then read the setup code in the service log and create the administrator at once. Copy the backups to another place regularly, since a backup on the same disk is lost with it.
 
@@ -36,6 +36,13 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 - **Build document** turns a page into a controlled document. Tables are copied with their source and date, so an approved document never changes when the page does.
 - **Print or download** makes a PDF, Excel, CSV, or a ZIP with the attached files. Drafts carry a watermark, each printed copy gets a number, and every file is written to the audit trail.
 - The PDF font covers Latin, Greek and Cyrillic. For other scripts, such as Devanagari, use "Print from the browser". That route has no copy number and is not logged.
+
+## Regulatory Affairs
+
+- **Three requirement sets:** India (CDSCO, Medical Devices Rules 2017), European Union (CE, Regulation 2017/745) and United States (FDA, 510(k)). Markets, class and properties in the medical device file decide which requirements apply.
+- **Proof comes from the other departments.** Each requirement looks for its signed record and says what is missing and which department has it.
+- **Dates are calculated:** event reports, field action, retention fees, certificates, safety reports, and notices about changes.
+- **Not covered:** in vitro diagnostics, and US premarket approval (PMA). The lists are our own short wording. A regulatory expert has to confirm them for each device before use.
 
 ## Roles
 
@@ -64,7 +71,7 @@ Examples of what the system refuses:
 
 | Path | Content |
 |---|---|
-| `modules/` | Departments in their own folder: fields and steps, rules, addresses, printing, calculations and screens. Design and Development, QMS, Purchase, Stores, Production, Quality Control and Maintenance & Calibration are done, the others follow |
+| `modules/` | Departments in their own folder: fields and steps, rules, addresses, printing, calculations and screens. Design and Development, QMS, Purchase, Stores, Production, Quality Control, Maintenance & Calibration and Regulatory Affairs are done, the others follow |
 | `server/modules/` | The other departments, one file each, until they are built out |
 | `server/rules.js` | Cross-department rules: what blocks a step, what follows from it |
 | `server/engine.js` | Permissions, workflow, signatures, audit trail, stock ledger |

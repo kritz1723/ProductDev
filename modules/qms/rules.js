@@ -75,7 +75,7 @@ export const effects = {
   'complaint.assess': (c, r) => {
     if (!yes(r.data.reportable) || c.pointing(r.id, 'vigilance', 'complaint').length) return;
     const market = r.data.customer && c.get(r.data.customer).data.market, event = { Death: 'death', 'Serious injury': 'serious' }[r.data.harm] ?? 'recur';
-    c.create('vigilance', { title: r.title, complaint: r.id, aware: r.data.received, description: r.data.description, market, severity: { Death: 'Death', 'Serious injury': 'Serious deterioration' }[r.data.harm], deadline: lastDay(market, event, r.data.received) });
+    c.create('vigilance', { title: r.title, complaint: r.id, aware: r.data.received, description: r.data.description, market, severity: { Death: 'Death', 'Serious injury': 'Serious deterioration' }[r.data.harm] ?? 'Malfunction that could recur', deadline: lastDay(market, event, r.data.received) });
   },
 };
 

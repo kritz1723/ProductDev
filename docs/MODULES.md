@@ -44,17 +44,21 @@ The quality system core: documents, change, nonconformity, complaints, CAPA, aud
 
 ## Regulatory Affairs
 
-Medical device files, market authorisation, standards, vigilance and recalls.
+What India, the European Union and the United States ask of each device, what proves it, and by when.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
-| Medical device file | 4.2.3, 7.2.1 | One file per device type or family: description, intended use, labelling, specifications and references. | Draft → In review → Approved |
+| Medical device file | 4.2.3, 7.2.1 | One file per device type or family. Markets, class and properties decide which requirements apply. | Draft → In review → Approved |
 | Regulation & standard | 4.1, 7.2.1 | Register of applicable regulations and standards with gap assessment. | Draft → In review → Current |
-| Regulatory submission | 7.2.1, 7.3.9 | Dossier preparation, submission and authority questions. | Preparing → Under authority review → Closed |
-| Market authorisation | 4.1, 7.2.2 | Licences and certificates. Orders are blocked without a valid one. | Draft → Valid |
-| Post-market surveillance | 8.2.1, 8.4, 7.1 | PMS plan and periodic report feeding risk management and clinical evaluation. | Draft → In review → Approved |
-| Vigilance report | 8.2.3 | Adverse event reports to authorities against their deadline. | To report → Reported → Closed |
-| Advisory notice / recall | 8.3.3, 8.2.3 | Field safety actions with a consignee list built from traceability and reconciled to zero. | Decision → In progress → Closed |
+| Agent, representative or registration | 4.1, 5.5.1 | Who acts for the company in a market, and company registrations with their number and end date. | Draft → Active |
+| Essential principles checklist | 7.2.1, 4.2.3 | Each principle: does it apply, which standard shows it, and where the proof is. For India and the EU. | Draft → In review → Approved |
+| Regulatory submission | 7.2.1, 7.3.9 | The dossier with its checklist, the questions of the authority and the outcome. | Preparing → Under authority review → Closed |
+| EU declaration of conformity | 7.2.1, 4.2.3 | The ten points of Annex IV. It is signed once everything behind it is approved. | Draft → In review → Approved |
+| Market authorisation | 4.1, 7.2.2 | Licences, certificates and clearances. Orders are blocked without a valid one. | Draft → Valid |
+| Regulatory change check | 7.3.9, 4.1, 7.2.1 | Thirteen questions decide in each market: approval first, tell afterwards, or keep a note. | Draft → In review → To carry out → Completed |
+| Post-market surveillance | 8.2.1, 8.4, 7.1 | Plan and periodic report. Feeds risk management and clinical evaluation. The next date may not be later than the rules allow. | Draft → In review → Approved |
+| Vigilance report | 8.2.3 | Adverse event reports to authorities. The last day is calculated for each market. | To report → Reported → Closed |
+| Advisory notice / recall | 8.3.3, 8.2.3 | Field safety actions with a consignee list built from traceability, reconciled to zero, and reported in each market. | Decision → In progress → Closed |
 
 ## Human Resources
 
@@ -288,12 +292,12 @@ Safe work, waste and environmental duties that protect people and product.
 
 | Clause | Topic | Functions |
 |---|---|---|
-| 4.1 | QMS general requirements, process approach, risk-based control | QMS process, QMS change plan, Change control, Process risk, Regulation & standard, Market authorisation |
+| 4.1 | QMS general requirements, process approach, risk-based control | QMS process, QMS change plan, Change control, Process risk, Regulation & standard, Agent, representative or registration, Market authorisation, Regulatory change check |
 | 4.1.5 | Outsourced processes | QMS process, Distributor agreement, Supplier, Supplier assessment, Quality agreement, Supplier change notice |
 | 4.1.6 | Validation of QMS software | Software validation, IT system register |
 | 4.2.1 | Documentation – general | Controlled document |
 | 4.2.2 | Quality manual | Controlled document |
-| 4.2.3 | Medical device file | Medical device file, Design output, Device master record (BOM & route) |
+| 4.2.3 | Medical device file | Medical device file, Essential principles checklist, EU declaration of conformity, Design output, Device master record (BOM & route) |
 | 4.2.4 | Control of documents | Controlled document, Page, Periodic document review, Controlled copy, Change control, Promotional material & claims, Application note |
 | 4.2.5 | Control of records | Page, Record retention, Certificate of conformity, Retained sample, IT system register, User access review, Backup restore test, Security incident |
 | 5.1 | Management commitment | Quality policy, Internal communication, Resource request, Management review |
@@ -301,7 +305,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 5.3 | Quality policy | Quality policy |
 | 5.4.1 | Quality objectives | Quality objective |
 | 5.4.2 | QMS planning | QMS change plan |
-| 5.5.1 | Responsibility and authority | Responsibility & authority, Job description |
+| 5.5.1 | Responsibility and authority | Responsibility & authority, Agent, representative or registration, Job description |
 | 5.5.2 | Management representative | Responsibility & authority |
 | 5.5.3 | Internal communication | Internal communication |
 | 5.6 | Management review | Management review, Action item |
@@ -311,7 +315,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 6.4.1 | Work environment | Personnel health & hygiene, Storage area, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
 | 6.4.2 | Contamination control | Personnel health & hygiene, Line clearance & cleanliness, Environment monitoring, Facility & utility, Returned product (RMA), Waste disposal |
 | 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk management plan, Risk (ISO 14971), FMEA worksheet, Risk management report, Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
-| 7.2.1 | Determination of product requirements | Medical device file, Regulation & standard, Regulatory submission, Market & user research, Product brief, Customer, Price list, Enquiry & quotation, Sales order & contract review, Tender, User need, Product demonstration, User training |
+| 7.2.1 | Determination of product requirements | Medical device file, Regulation & standard, Essential principles checklist, Regulatory submission, EU declaration of conformity, Regulatory change check, Market & user research, Product brief, Customer, Price list, Enquiry & quotation, Sales order & contract review, Tender, User need, Product demonstration, User training |
 | 7.2.2 | Review of product requirements | Market authorisation, Sales order & contract review, Tender, Tender / rate contract |
 | 7.2.3 | Customer communication | Complaint, Promotional material & claims, Customer feedback, Campaign & event, Customer, Opportunity (CRM), Distributor agreement, Enquiry & quotation, Product demonstration, User training, Application query, Application note |
 | 7.3.1 | Design and development – general | Design project |
@@ -322,7 +326,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.3.6 | Design verification | Software file (IEC 62304), Prototype build, Design verification, Design issue |
 | 7.3.7 | Design validation | Usability file (IEC 62366-1), Prototype build, Design validation, Design issue, Clinical evaluation, Clinical investigation, Literature search |
 | 7.3.8 | Design transfer | Design transfer |
-| 7.3.9 | Control of design changes | Change control, Regulatory submission, Design change |
+| 7.3.9 | Control of design changes | Change control, Regulatory submission, Regulatory change check, Design change |
 | 7.3.10 | Design and development files | Design project |
 | 7.4.1 | Purchasing process | Audit, Supplier, Supplier assessment, Supplier re-evaluation, Supplier corrective action, Supplier change notice, Quotation comparison, Purchase order, Item master |
 | 7.4.2 | Purchasing information | Quality agreement, Supplier change notice, Purchase requisition, Quotation comparison, Purchase order |

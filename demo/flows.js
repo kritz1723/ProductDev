@@ -3,6 +3,7 @@
 import { addDays, today } from '../shared/calc.js';
 import { toBlocks } from '../shared/sheet.js';
 import { pickForSale, pickForWork } from '../modules/stores/logic.js';
+import { CHANGE_Q } from '../modules/regulatory/sets.js';
 
 export const PASSWORD = 'demo-password-1';
 const A = 'author', B = 'approver', O = 'operator', I = 'inspector';
@@ -54,6 +55,12 @@ export const FLOWS = [
     make(O, 'maintenance_order', 'Report the breakdown', (x) => ({ title: 'Compressor makes a loud noise', equipment: x.tool('AC-01').id, kind: 'Breakdown', due: x.day(1), failed: x.today })), act(A, 'maintenance_order', 'start', 'Start the repair'),
     act(A, 'maintenance_order', 'complete', 'Record the repair and sign it', (x) => ({ done: x.today, by: 'Site maintenance', work: 'Tightened the belt guard and tested it for ten minutes.', cause: 'Wear', downtime: 0.5, requalify: 'No', c_clean: 'Yes', c_test: 'Yes', product: 'No' })),
     make(O, 'equipment_check', 'Check it before use', (x) => ({ equipment: x.tool('AC-01').id, date: x.today, checks: [{ check: 'Pressure gauge', limit: '5.5 to 6.5 bar', found: '6.0 bar', result: 'Pass' }] })), act(O, 'equipment_check', 'complete', 'Sign the check')] },
+  { id: 'change', title: 'Check a change with the authorities', about: 'A product change is checked against the rules of India, the EU and the US. The system says who has to approve first and who has to be told.', steps: [
+    make(A, 'design_change', 'Propose a design change', (x) => ({ title: 'Louder alarm speaker', device: x.named('device', 'FlowSure infusion pump').id, reason: 'Nurses could not hear the alarm in a loud ward', significance: 'Minor' })),
+    make(A, 'reg_change', 'Open the regulatory change check', (x) => ({ title: 'Louder alarm speaker', device: x.named('device', 'FlowSure infusion pump').id, source: x.made('design_change') ? [x.made('design_change').id] : undefined, description: 'A speaker with 6 dB more output. Same place, same supplier.', planned: x.day(60) })),
+    act(A, 'reg_change', 'submit', 'Answer the thirteen questions and send it for review', () => ({ ...Object.fromEntries(CHANGE_Q.map(([k]) => [k, k === 'q_design' ? 'Yes' : 'No'])), reasons: 'The alarm is a safety function, so the design change touches safety.' })),
+    approve('reg_change', 'Approve the decision. The list of authorities appears'),
+    act(B, 'reg_change', 'complete', 'Record the answers of the authorities and close the check', (x, r) => ({ used: x.today, actions: (r.data.actions ?? []).map((a) => ({ ...a, done: x.today, reference: 'SAMPLE-REF' })) }))] },
 ];
 
 /** Helpers a step uses to find records. since: the highest record id when the run began. */

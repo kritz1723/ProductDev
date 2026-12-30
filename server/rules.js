@@ -2,7 +2,7 @@
 import { toBlocks } from '../shared/sheet.js';
 import { addDays, addMonths, sum, round } from './util.js';
 import { allYes, authorised, competent, lineSum, past, yes } from '../shared/checks.js';
-import { mgmtInputs, analysisInputs, traceForward } from './reports.js';
+import { mgmtInputs, analysisInputs } from './reports.js';
 // Departments that already live in their own folder bring their own rules.
 import * as design from '../modules/design/rules.js';
 import * as qms from '../modules/qms/rules.js';
@@ -10,6 +10,7 @@ import * as production from '../modules/production/rules.js';
 import * as qc from '../modules/qc/rules.js';
 import * as maintenance from '../modules/maintenance/rules.js';
 import * as purchase from '../modules/purchase/rules.js';
+import * as regulatory from '../modules/regulatory/rules.js';
 import * as stores from '../modules/stores/rules.js';
 import { MODULES } from './modules/index.js';
 
@@ -29,14 +30,14 @@ const set = (d, k, v) => { if (Number.isFinite(v)) d[k] = round(v); else delete 
 export const derive = {
   invoice: money, supplier_bill: money, expense: total, budget: total,
   cost_of_quality(d) { d.total = sum(['prevention', 'appraisal', 'internal', 'external'], (k) => d[k]); set(d, 'pct', d.sales ? Math.round(d.total / d.sales * 10000) / 100 : NaN); },
-  ...design.derive, ...qms.derive, ...production.derive, ...qc.derive, ...maintenance.derive, ...purchase.derive, ...stores.derive,
+  ...design.derive, ...qms.derive, ...production.derive, ...qc.derive, ...maintenance.derive, ...purchase.derive, ...stores.derive, ...regulatory.derive,
 };
 
 /* ---------- guards ---------- */
 const refsApproved = (keys) => (c, r, fail) => { for (const k of keys) for (const id of r.data[k] ?? []) { const x = c.get(id); if (x.status !== 'approved') fail(`${x.number} must be approved and current`); } };
 
 export const guards = {
-  ...design.guards, ...qms.guards, ...production.guards, ...qc.guards, ...maintenance.guards, ...purchase.guards, ...stores.guards,
+  ...design.guards, ...qms.guards, ...production.guards, ...qc.guards, ...maintenance.guards, ...purchase.guards, ...stores.guards, ...regulatory.guards,
   // Management, HR
   'training.deliver': (c, r, fail) => {
     if (!r.data.course && !r.data.document) fail('Choose a course or a document');
@@ -88,9 +89,7 @@ export const guards = {
     }
   },
   // Design
-  // Regulatory, clinical
-  'registration.activate': (c, r, fail) => { if (past(r.data.expires, c.today)) fail('The certificate has expired'); if (!c.current(r.data.device)) fail('The medical device file must be approved'); },
-  'recall.close': (c, r, fail) => { for (const x of r.data.consignees) { const n = c.get(x.customer).title; if (!x.notified || !x.acknowledged) fail(`${n} has not been notified and acknowledged`); if ((x.accounted ?? 0) < x.qty) fail(`${n}: ${x.qty - (x.accounted ?? 0)} units not accounted for`); } },
+  // Clinical
   'clinical_investigation.start': (c, r, fail) => { for (const s of r.data.sites) if (!s.ethics) fail(`${s.site}: ethics approval date is missing`); },
   // Service, application support
   'installation.complete': (c, r, fail) => { for (const x of r.data.checks) if (x.result !== 'Pass') fail(`Check "${x.check}" did not pass`); },
@@ -105,7 +104,7 @@ const credit = (c, invoice, amount) => { const i = c.get(invoice), paid = round(
 const complaintFrom = (pick) => (c, r) => { if (yes(r.data.is_complaint)) raiseComplaint(c, { ...pick(r.data, c), source: r.id }); };
 
 export const effects = {
-  ...design.effects, ...qms.effects, ...production.effects, ...qc.effects, ...maintenance.effects, ...purchase.effects, ...stores.effects,
+  ...design.effects, ...qms.effects, ...production.effects, ...qc.effects, ...maintenance.effects, ...purchase.effects, ...stores.effects, ...regulatory.effects,
   'page.finalise': (c, r) => { if (r.supersedes) c.setStatus(r.supersedes, 'superseded', `Replaced by revision ${r.rev}`); },
   'mgmt_review.approve': (c, r) => { for (const a of r.data.actions ?? []) c.create('action_item', { title: a.action, owner: a.who, due: a.due, source: r.id }); },
   'employee.activate': (c, r) => {
@@ -125,8 +124,6 @@ export const effects = {
     if (['Scrap', 'Return to supplier'].includes(disposition)) { const q = Math.min(qty ?? Infinity, c.get(lot).data.qty ?? 0); if (q > 0) c.move(lot, -q, disposition === 'Scrap' ? 'scrap' : 'return to supplier', r.id); if (!c.get(lot).data.qty) { c.setStatus(lot, 'rejected', `${r.number}: ${disposition}`); return; } }
     settleLot(c, lot, `${r.number} closed: ${disposition}`);
   },
-  'recall.start': (c, r) => { for (const l of r.data.lots) settleLot(c, l, `${r.number} started`); },
-  'recall.close': (c, r) => { for (const l of r.data.lots) c.setStatus(l, 'rejected', `${r.number} closed`); },
   'installation.complete': (c, r) => { c.patch(r.data.unit, { next_service: r.data.next_service }); c.setStatus(r.data.unit, 'installed', r.number); },
   'service_request.complete': (c, r) => {
     for (const p of r.data.parts ?? []) c.move(p.lot, -p.qty, 'service', r.id, r.id);
@@ -147,16 +144,11 @@ const DOC_TEMPLATES = {
   'External document': '# Source and edition\n# Where it applies\n# How updates are checked\n',
 };
 export const tools = {
-  ...design.tools, ...qms.tools, ...production.tools, ...qc.tools, ...maintenance.tools, ...purchase.tools, ...stores.tools,
+  ...design.tools, ...qms.tools, ...production.tools, ...qc.tools, ...maintenance.tools, ...purchase.tools, ...stores.tools, ...regulatory.tools,
   'audit_program.suggest': (c, r) => qms.tools['audit_program.suggest'](c, r, { departments: MODULES.map((m) => ({ key: m.key, name: m.name, clauses: [...new Set(Object.values(m.types).flatMap((t) => t.clauses))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) })) }),
   'document.template': (c, r) => (r.data.content ? {} : { content: toBlocks(DOC_TEMPLATES[r.data.level] ?? DOC_TEMPLATES['Procedure (SOP)']) }),
   'mgmt_review.compile': (c, r) => mgmtInputs(c, r),
   'data_analysis.analyse': (c) => analysisInputs(c),
-  'recall.consignees': (c, r) => {
-    const out = {};
-    for (const l of r.data.lots) for (const s of traceForward(c, l).shipments) { const k = `${s.customer}/${s.lot}`; out[k] ??= { customer: s.customer, lot: s.lot, qty: 0 }; out[k].qty = round(out[k].qty + s.qty); }
-    return { consignees: Object.values(out) };
-  },
   'invoice.from_dispatch': (c, r) => {
     if (!r.data.dispatch) return {};
     const d = c.get(r.data.dispatch), so = c.get(d.data.order);

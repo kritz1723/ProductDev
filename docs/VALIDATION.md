@@ -17,6 +17,7 @@ Software does not make a company compliant, and this software is not certified. 
 
 | Role-based access | Six rights per department or function, checked on the server at every request; role changes are logged with who they affect | `output.test.js` |
 | Printed copies | Status, revision, copy number, user and time on each PDF; logged | `output.test.js` |
+| Regulatory requirements, change check and deadlines | Chosen from market, class and properties; a submission, certificate or report cannot be signed with gaps or a missing reason | `regulatory.test.js`. Have an expert check the result for one of your own devices |
 | Table formulas | Calculated by the same code on screen, in PDF and in Excel export | `shared.test.js`. Verify the formulas you rely on |
 
 ## Decisions you need to make
@@ -27,7 +28,8 @@ Software does not make a company compliant, and this software is not certified. 
 - **Procedures.** The system carries out procedures; you still write and approve them.
 - **Risk acceptance.** The threshold is severity × probability ≥ 10 (`RISK_HIGH` in `server/reports.js`). Set it to your own policy.
 - **Indicator targets** in `server/reports.js` are examples.
-- **Vigilance deadlines** differ by country and are entered by hand. The system does not calculate them.
+- **Regulatory requirement sets** (`modules/regulatory/sets.js`) are our own short wording, read in December 2026. India's rule text was read in its 2017 version, and later amendments mostly from secondary sources. A regulatory expert has to confirm the sets, and check them again when a rule changes. In vitro diagnostics and US premarket approval are not covered.
+- **Reporting deadlines** are calculated for India, the EU and the US as the longest time allowed. Many rules say "immediately". Public holidays are not taken out of work days. For any other market the date is entered by hand.
 - **AQL tables** follow the published structure of ISO 2859-1, level II, normal inspection only. Switching rules are not included. Check them against your copy.
 - **Electronic signature law** (for example 21 CFR Part 11 or EU Annex 11) needs a gap assessment and your own procedures.
 - **Retention.** Nothing is ever deleted. Keep backups for the retention period and test restoring them.

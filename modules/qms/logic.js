@@ -16,13 +16,14 @@ export const lite = (r) => ({ id: r.id, type: r.type, number: r.number, rev: r.r
 export const EVENTS = [['threat', 'Serious public health threat, or urgent action needed'], ['death', 'Death'], ['serious', 'Serious deterioration in health'], ['recur', 'No harm, but it could cause it if it happens again']];
 /** Longest time a manufacturer has, in calendar days from becoming aware; 'w' means work days. */
 export const LIMITS = {
+  India: { threat: 15, death: 15, serious: 15, recur: 30, basis: 'Medical Devices Rules, 2017, rules 26 and 38. The 30 days are guidance of the Materiovigilance Programme.' },
   'European Union': { threat: 2, death: 10, serious: 10, recur: 15, basis: 'Regulation (EU) 2017/745, Article 87. 15 days if the deterioration was anticipated.' },
   'United Kingdom': { threat: 2, death: 10, serious: 10, recur: 15, basis: 'Post-market surveillance rules in force from June 2025. 15 days if the deterioration was anticipated.' },
   'United States': { threat: '5w', death: 30, serious: 30, recur: 30, basis: '21 CFR Part 803.50 and 803.53' },
   Canada: { threat: 10, death: 10, serious: 10, recur: 30, basis: 'Medical Devices Regulations, sections 59 and 60' },
   Australia: { threat: 2, death: 10, serious: 10, recur: 30, basis: 'Therapeutic goods rules: 48 hours for a serious public health threat' },
 };
-function workDays(d, n) { let x = d; while (n > 0) { x = plusDays(x, 1); if (![0, 6].includes(new Date(x).getUTCDay())) n--; } return x; }
+export function workDays(d, n) { let x = d; while (n > 0) { x = plusDays(x, 1); if (![0, 6].includes(new Date(x).getUTCDay())) n--; } return x; }
 export const lastDay = (market, event, aware) => { const l = LIMITS[market]?.[event]; return !l || !aware ? undefined : typeof l === 'string' ? workDays(aware, parseInt(l)) : plusDays(aware, l); };
 export const eventOf = (harm) => ({ Death: 'death', 'Serious injury': 'serious' }[harm] ?? 'recur');
 /** What the three assessment questions add up to: 'report', 'no' or 'open'. */

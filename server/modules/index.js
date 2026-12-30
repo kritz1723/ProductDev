@@ -1,5 +1,5 @@
 import management from './management.js'; import hr from './hr.js'; import marketing from './marketing.js'; import commercial from './commercial.js';
-import rnd from '../../modules/design/definition.js'; import regulatory from './regulatory.js'; import purchase from '../../modules/purchase/definition.js'; import stores from '../../modules/stores/definition.js';
+import rnd from '../../modules/design/definition.js'; import regulatory from '../../modules/regulatory/definition.js'; import purchase from '../../modules/purchase/definition.js'; import stores from '../../modules/stores/definition.js';
 import production from '../../modules/production/definition.js'; import qc from '../../modules/qc/definition.js'; import qms from '../../modules/qms/definition.js'; import maintenance from '../../modules/maintenance/definition.js'; import service from './service.js';
 import accounts from './accounts.js'; import tendering from './tendering.js'; import application from './application.js'; import clinical from './clinical.js'; import it from './it.js'; import ehs from './ehs.js';
 import { CLAUSES } from '../clauses.js';

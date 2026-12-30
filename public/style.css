@@ -142,3 +142,5 @@ main>.cardbox:last-child,main>.pager:last-child{margin-bottom:0}
 .panel.sided .cols{display:block}.pager{justify-content:flex-end;gap:12px;margin-top:12px}.pager button{min-height:34px}.framed{overflow:auto}.board section{max-height:calc(100dvh - 330px);min-height:180px;overflow-y:auto}.panel>div>:last-child,.panel .cardbox:last-child{margin-bottom:0}form>.tabset{margin-bottom:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.tabs,.parts{display:none!important}.panel.sided{display:block!important}.panel[hidden]{display:block!important}.panel .sect{display:block!important}:root{color-scheme:light!important}nav,.top,.actions,.head .row,.noprint,#toast,#layer,#tip,.filters,.savebar{display:none!important}body{background:#fff;font-size:10pt}.shell{display:block}main{padding:0;max-width:none}.cardbox{border:0;padding:0}.scroll{overflow:visible}.pagebreak{break-after:page;border:0}tr,dl>div{break-inside:avoid}}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 18px;margin-top:10px}
+.scroll+.note{margin-top:12px}.soft+.note{margin-top:12px}

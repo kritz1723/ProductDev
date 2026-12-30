@@ -1,4 +1,5 @@
-import { text, area, num, date, select, ref, refs, table, user, flows, st, tr, YN, PF } from '../../server/dsl.js';
+import { text, area, num, date, select, multi, ref, refs, table, user, flows, st, tr, YN, PF } from '../../server/dsl.js';
+import { TOPICS } from '../regulatory/sets.js';
 const project = ref('project', 'Design project', 'design_project', { req: 1, l: 1 });
 const phases = ['Planning', 'Inputs', 'Outputs', 'Verification', 'Validation', 'Transfer'];
 const adv = (a, label, from, to) => tr(a, label, from, to, { by: ['manager'], sign: 'Phase gate approval' });
@@ -90,7 +91,7 @@ export default {
     },
     verification: {
       name: 'Design verification', prefix: 'VER', clauses: ['7.3.6'], desc: 'Outputs meet inputs: method, acceptance criteria, sample size rationale and result.',
-      sections: { Plan: [text('title', 'Test', { req: 1 }), project, refs('inputs', 'Verifies design inputs', 'design_input', { req: 1 }), refs('outputs', 'Outputs tested', 'design_output'), area('method', 'Method', { req: 1 }), area('criteria', 'Acceptance criteria', { req: 1 }), num('sample', 'Sample size', { req: 1, min: 1 }), area('rationale', 'Statistical rationale for sample size', { req: 1 }), select('interface', 'Interfaces verified with connected devices', ['Yes', 'No', 'Not applicable'], { req: 1 })], Result: [date('date', 'Date'), refs('equipment', 'Equipment used', 'equipment'), area('result', 'Results'), select('outcome', 'Outcome', PF, { l: 1 })] },
+      sections: { Plan: [text('title', 'Test', { req: 1 }), project, refs('inputs', 'Verifies design inputs', 'design_input', { req: 1 }), refs('outputs', 'Outputs tested', 'design_output'), area('method', 'Method', { req: 1 }), area('criteria', 'Acceptance criteria', { req: 1 }), num('sample', 'Sample size', { req: 1, min: 1 }), area('rationale', 'Statistical rationale for sample size', { req: 1 }), multi('topics', 'Counts in approval files as proof of', TOPICS), select('interface', 'Interfaces verified with connected devices', ['Yes', 'No', 'Not applicable'], { req: 1 })], Result: [date('date', 'Date'), refs('equipment', 'Equipment used', 'equipment'), area('result', 'Results'), select('outcome', 'Outcome', PF, { l: 1 })] },
       flow: flows.tested({ needs: ['date', 'result', 'outcome'], by: ['manager', 'qa:manager'] }),
     },
     validation: {
