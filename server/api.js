@@ -5,6 +5,8 @@ import * as qms from '../modules/qms/api.js';
 import * as production from '../modules/production/api.js';
 import * as qc from '../modules/qc/api.js';
 import * as maintenance from '../modules/maintenance/api.js';
+import * as purchase from '../modules/purchase/api.js';
+import * as stores from '../modules/stores/api.js';
 import { samplingPlan, capability, AQLS } from '../shared/sampling.js';
 import * as rep from './reports.js';
 import { ACTIONS, CAPS } from './rbac.js';
@@ -18,7 +20,7 @@ const auditOnly = (user) => { if (!user.caps.includes('audit') && !user.admin) t
 export const routes = [
   ['GET', '/api/meta', ({ e, user }) => ({ modules: meta().map((m) => ({ ...m, types: m.types.filter((t) => e.canRead(user, t.id) || e.canCreate(user, t.id)).map((t) => ({ ...t, canCreate: e.canCreate(user, t.id) })) })).filter((m) => m.types.length), settings: e.settings.get(), actions: ACTIONS, caps: CAPS, users: e.auth.list().map(({ id, name, active }) => ({ id, name, active })), me: user, aqls: AQLS, allModules: rep.modulesFor({ admin: true }) })],
   ['GET', '/api/home', ({ e, user }) => ({ work: rep.workList(e, user), kpis: rep.kpis(e).filter((k) => e.canRead(user, k.type)), counts: rep.moduleCounts(e, user), nc: e.canRead(user, 'nc') ? rep.pareto(e, 'nc', 'category') : null, complaints: e.canRead(user, 'complaint') ? rep.monthly(e, 'complaint', 'received') : null })],
-  ...qms.routes, ...production.routes, ...qc.routes, ...maintenance.routes,
+  ...qms.routes, ...production.routes, ...qc.routes, ...maintenance.routes, ...purchase.routes, ...stores.routes,
   ...design.routes,
   ['GET', '/api/search', ({ e, user, query }) => e.search(user, query.q)],
   ['GET', '/api/clauses', ({ e, user }) => rep.clauseMatrix(e, user)],
@@ -29,15 +31,14 @@ export const routes = [
   ['GET', '/api/record/:id', ({ e, user, params }) => {
     const v = e.view(user, params.id), r = v.record, brief = (id) => { const x = e.get(id); v.refs[id] ??= e.brief(user, x); return id; };
     if (r.type === 'design_project') design.extend(e, user, v, brief);
-    for (const m of [qms, production, qc, maintenance]) m.extend(e, user, v, brief);
+    for (const m of [qms, production, qc, maintenance, purchase, stores]) m.extend(e, user, v, brief);
     if (r.type === 'lot') {
       const f = rep.traceForward(e, r.id), walk = (n) => { brief(n.lot); if (n.source) brief(n.source); if (n.supplier) brief(n.supplier); n.item = e.brief(user, e.get(e.get(n.lot).data.item)); n.parts.forEach(walk); return n; };
       f.used.forEach((u) => { brief(u.work_order); u.lots.forEach(brief); }); f.shipments.forEach((s) => { brief(s.customer); brief(s.ref); brief(s.lot); });
       v.trace = { back: walk(rep.traceBack(e, r.id)), ...f };
-      v.moves = e.db.all('SELECT qty,kind,ref_id,at FROM moves WHERE lot_id=? ORDER BY id DESC LIMIT 200', r.id); v.moves.forEach((m) => brief(m.ref_id));
+      v.moves = e.db.all('SELECT id,qty,kind,ref_id,parent_id,at FROM moves WHERE lot_id=? ORDER BY id DESC LIMIT 200', r.id); v.moves.forEach((m) => brief(m.ref_id));
     }
     if (r.type === 'work_order') { v.issued = e.db.all("SELECT lot_id, -sum(qty) qty FROM moves WHERE parent_id=? AND kind IN ('issue','return to stock') GROUP BY lot_id HAVING abs(sum(qty))>0.0000001", r.id); v.issued.forEach((m) => { brief(m.lot_id); m.item = e.brief(user, e.get(e.get(m.lot_id).data.item)); }); }
-    if (r.type === 'supplier') v.card = rep.supplierCard(e, r.id);
     return v;
   }],
   ['PUT', '/api/record/:id', ({ e, user, params, body }) => e.update(user, params.id, body.data ?? {}, body.version)],

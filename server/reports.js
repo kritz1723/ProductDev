@@ -94,11 +94,6 @@ export function skillMatrix(c) {
     }) };
   }) };
 }
-export function supplierCard(c, id) {
-  const pos = c.pointing(id, 'purchase_order', 'supplier'), grns = pos.flatMap((p) => c.pointing(p.id, 'grn', 'po').filter((g) => g.status === 'posted'));
-  const ins = grns.flatMap((g) => c.pointing(g.id, 'inspection', 'source')).filter((i) => ['accepted', 'rejected'].includes(i.status));
-  return { orders: pos.length, receipts: grns.length, inspected: ins.length, quality: pct(ins.filter((i) => i.status === 'accepted').length, ins.length), delivery: pct(grns.filter((g) => g.data.date <= c.get(g.data.po).data.due).length, grns.length) };
-}
 
 /* ---------- personal work list ---------- */
 export function workList(e, user) {

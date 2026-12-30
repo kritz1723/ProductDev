@@ -1,6 +1,6 @@
 // Production: what stops a step, and what follows from it. The guards also run in the browser demo.
 import { addMonths, round, sum } from '../../shared/calc.js';
-import { allYes, lineSum, need, past, yes } from '../../shared/checks.js';
+import { allYes, need, onOrder, past, shipped, yes } from '../../shared/checks.js';
 import { reportBreakdown } from '../maintenance/rules.js';
 import { openChecks, openInspection, settleLot } from '../qc/rules.js';
 import { checkGaps, commercialBom, lotOf, materials, oee, releaseList, stepProblems } from './logic.js';
@@ -54,7 +54,6 @@ export const effects = {
   'rework.complete': (c, r) => { openInspection(c, r.data.lot, 'Re-inspection', r.id); },
 };
 
-const shipped = (c, so, item) => sum(c.pointing(so, 'dispatch', 'order').filter((d) => d.status === 'posted').flatMap((d) => d.data.lines).filter((l) => c.get(l.lot).data.item === item), (l) => l.qty);
 export const tools = {
   'production_plan.demand': (c) => {
     const want = {}; for (const so of c.all('sales_order', 'accepted')) for (const l of so.data.lines) want[l.item] = round((want[l.item] ?? 0) + l.qty);
@@ -69,8 +68,7 @@ export const tools = {
     for (const d of r.data.demand ?? []) explode(d.item, d.qty, []);
     return { materials: Object.entries(want).map(([k, n]) => {
       const item = +k, lots = c.pointing(item, 'lot', 'item'), stock = sum(lots.filter((l) => l.status === 'released' && !past(l.data.expiry, c.today)), (l) => l.data.qty);
-      const onOrder = sum(c.all('purchase_order', 'issued').flatMap((p) => p.data.lines.filter((l) => l.item === item).map((l) => l.qty)).concat(c.all('purchase_order', 'issued').map((p) => -lineSum(c, 'grn', p.id, 'po', 'posted', item))));
-      const incoming = round(Math.max(0, onOrder) + sum(lots.filter((l) => l.status === 'quarantine'), (l) => l.data.qty));
+      const incoming = round(onOrder(c, item) + sum(lots.filter((l) => l.status === 'quarantine'), (l) => l.data.qty));
       return { item, need: n, stock, incoming, shortage: round(Math.max(0, n - stock - incoming)) };
     }) };
   },

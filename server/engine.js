@@ -36,9 +36,11 @@ export function createEngine(path) {
   const all = (type, status) => (status ? db.all('SELECT * FROM records WHERE type=? AND status=? ORDER BY id', type, status) : db.all('SELECT * FROM records WHERE type=? ORDER BY id', type)).map(hydrate);
   /** Records of a type that point at `id`, optionally through one field. */
   const pointing = (id, type, field) => db.all('SELECT DISTINCT r.* FROM refs f JOIN records r ON r.id=f.from_id WHERE f.to_id=? AND r.type=? AND (? IS NULL OR f.field=?) ORDER BY r.id', id, type, field ?? null, field ?? null).map(hydrate);
-  /** Effective revision with the same number, if there is one. */
   /** What a work order holds of each item: issued less returned. */
   const issued = (wo) => db.all("SELECT json_extract(r.data,'$.item') item, -sum(m.qty) q FROM moves m JOIN records r ON r.id=m.lot_id WHERE m.parent_id=? AND m.kind IN ('issue','return to stock') GROUP BY 1", wo).map((x) => ({ item: x.item, qty: round(x.q) }));
+  /** Movements of a lot, oldest first. */
+  const moves = (lot) => db.all('SELECT id,qty,kind,ref_id,parent_id,at FROM moves WHERE lot_id=? ORDER BY id', lot);
+  /** Effective revision with the same number, if there is one. */
   const current = (id) => { const r = get(id); return r && hydrate(db.get("SELECT * FROM records WHERE number=? AND status IN ('approved','active') ORDER BY rev DESC LIMIT 1", r.number)); };
   const kindOf = (r) => TYPES[r.type].flow.states[r.status].kind;
 
@@ -176,7 +178,7 @@ export function createEngine(path) {
   /** Helpers handed to cross-department rules. Changes made here are system consequences and audited as such. */
   const makeCtx = (user) => {
     const ctx = {
-      user, db, settings: settings.get(), deptsOf: (id) => auth.levels(id), managersOf: (dept) => auth.managers(dept), get, all, pointing, current, issued, kindOf, has: (d, l) => has(user, d, l), today: today(),
+      user, db, settings: settings.get(), deptsOf: (id) => auth.levels(id), managersOf: (dept) => auth.managers(dept), get, all, pointing, current, issued, moves, kindOf, has: (d, l) => has(user, d, l), today: today(),
       create: (type, data, { status, note } = {}) => insert(ctx, TYPES[type], clean(TYPES[type], TYPES[type].flow.initial, data, {}, null), { action: 'created automatically', status: status ?? TYPES[type].flow.initial, note }),
       patch: (id, data, note) => { const r = get(id); return save(ctx, r, clean(TYPES[r.type], r.status, data, r.data, null), 'updated automatically', { note }); },
       setStatus(id, status, note) {
@@ -307,5 +309,5 @@ export function createEngine(path) {
   }
   function attachment(user, id) { const a = db.get('SELECT * FROM attachments WHERE id=?', Number(id)); if (!a) throw new HttpError(404, 'File not found.'); mustRead(user, a.record_id); return a; }
 
-  return { db, rbac, settings, can, canReadRec, now, auth, audit, verifyAudit, get, all, pointing, current, issued, kindOf, has, canRead, canCreate, allowed, isAuthor, isAssigned, create, update, transition, runTool, list, view, search, attach, attachment, brief, mustRead, makeCtx };
+  return { db, rbac, settings, can, canReadRec, now, auth, audit, verifyAudit, get, all, pointing, current, issued, moves, kindOf, has, canRead, canCreate, allowed, isAuthor, isAssigned, create, update, transition, runTool, list, view, search, attach, attachment, brief, mustRead, makeCtx };
 }

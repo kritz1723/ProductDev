@@ -9,6 +9,8 @@ import { qmsFiles } from '../modules/qms/print.js';
 import { prodFiles } from '../modules/production/print.js';
 import { qcFiles } from '../modules/qc/print.js';
 import { mntFiles } from '../modules/maintenance/print.js';
+import { purFiles } from '../modules/purchase/print.js';
+import { storesFiles } from '../modules/stores/print.js';
 import { MissingGlyphs } from '../shared/pdf.js';
 import { csv, xlsx, zip } from '../shared/zip.js';
 import { recordPdf, recordSheets, registerRows, reportRows, tablePdf } from '../shared/export.js';
@@ -51,6 +53,8 @@ export function makePrinter(e) {
       const make = /^prod_(orders|yield)$|^(batch)_(\d+)$/.exec(name); if (make) return production(user, make[1] ?? make[2], make[3], format, body);
       const lab = /^qc_(results|capability|instruments)$/.exec(name); if (lab) return qc(user, lab[1], null, format, body);
       const keep = /^mnt_(due|reliability)$|^(equipment)_(\d+)$/.exec(name); if (keep) return maintenance(user, keep[1] ?? keep[2], keep[3], format, body);
+      const buy = /^pur_(approved|orders|performance)$|^(supplier)_(\d+)$/.exec(name); if (buy) return purchase(user, buy[1] ?? buy[2], buy[3], format, body);
+      const shelf = /^stores_(stock|levels)$|^(item|lot)_(\d+)$/.exec(name); if (shelf) return stores(user, shelf[1] ?? shelf[2], shelf[3], format, body);
       const sees = (...types) => types.every((x) => e.can(user, x, format === 'pdf' ? 'P' : 'X'));
       const source = { clauses: () => rep.clauseMatrix(e, user), skills: () => rep.skillMatrix(e), roles: () => e.rbac.list() }[name]; if (!source) throw new HttpError(404, 'Unknown report.');
       need(format, true, true); if (name === 'skills' && !sees('employee', 'training', 'course') || name === 'clauses' && !sees('document') || name === 'roles' && !user.admin) throw new HttpError(403, 'Your role does not allow this report.');
@@ -76,6 +80,6 @@ export function makePrinter(e) {
     const data = zip(files, { deflate: deflateRawSync }); e.db.tx(() => e.audit(user, r.id, 'downloaded', { format: 'zip', files: files.length, ...(left.length && { left }) }));
     return { name: `${safe(name)} ${at.slice(0, 10)}.zip`, type: MIME.zip, data };
   };
-  const kit = { ctx, need, bundle, out: api.out, options, safe, orBrowser, pdfAssets, MIME }, design = designFiles(e, kit), qms = qmsFiles(e, kit), production = prodFiles(e, kit), qc = qcFiles(e, kit), maintenance = mntFiles(e, kit);
+  const kit = { ctx, need, bundle, out: api.out, options, safe, orBrowser, pdfAssets, MIME }, design = designFiles(e, kit), qms = qmsFiles(e, kit), production = prodFiles(e, kit), qc = qcFiles(e, kit), maintenance = mntFiles(e, kit), purchase = purFiles(e, kit), stores = storesFiles(e, kit);
   return api;
 }

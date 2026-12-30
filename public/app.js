@@ -2,6 +2,8 @@ import { S, $, PRE, api, applyLook, badge, bars, btn, card, day, dept, dialog, e
 import { blocksInput } from './editor.js';
 import { capaTools, canSeeBoard, qmsHome, qmsTabs, qmsTools } from './modules/qms/screen.js';
 import { canSeeFloor, prodHome, prodTabs, prodTools } from './modules/production/screen.js';
+import { canSeeBuying, purHome, purTabs, purTools } from './modules/purchase/screen.js';
+import { canSeeStores, storesHome, storesTabs, storesTools } from './modules/stores/screen.js';
 import { canSeeWorkshop, mntHome, mntTabs, mntTools } from './modules/maintenance/screen.js';
 import { canSeeLab, controlChart, qcHome, qcTabs, qcTools } from './modules/qc/screen.js';
 import { signals } from './modules/qc/logic.js';
@@ -97,10 +99,10 @@ async function home() {
 }
 async function department(k) {
   const m = dept(k); if (!m) throw new Error('Unknown department.');
-  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsHome : k === 'rnd' && canSeeDesign() ? designHome : k === 'production' && canSeeFloor() ? prodHome : k === 'qc' && canSeeLab() ? qcHome : k === 'maintenance' && canSeeWorkshop() ? mntHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
+  const counts = (await api('/api/home')).counts[k] ?? {}, board = k === 'qa' && canSeeBoard() ? qmsHome : k === 'rnd' && canSeeDesign() ? designHome : k === 'production' && canSeeFloor() ? prodHome : k === 'qc' && canSeeLab() ? qcHome : k === 'maintenance' && canSeeWorkshop() ? mntHome : k === 'purchase' && canSeeBuying() ? purHome : k === 'stores' && canSeeStores() ? storesHome : null, stages = [...new Set(m.types.map((t) => t.stage))];
   const cards = (stage) => h('div', { cls: 'funcs' }, m.types.filter((t) => t.stage === stage).map((t) => h('a', { cls: 'func', href: `#t-${t.id}` }, h('strong', {}, t.name), h('p', {}, t.desc), h('div', { cls: 'row' }, h('span', { cls: 'small grow' }, `${counts[t.id]?.total ?? 0} ${counts[t.id]?.total === 1 ? 'record' : 'records'}, ${counts[t.id]?.open ?? 0} open`), t.restricted ? h('span', { cls: 'tag' }, 'Confidential') : null, h('span', { cls: 'tag', title: 'ISO 13485 clauses' }, t.clauses.join(', ') || 'Business')))));
   const tabs = board ? [...await board(), { label: 'Functions', body: stages.map((x) => h('section', { cls: 'part' }, x ? h('h2', {}, x) : null, cards(x))) }] : stages.map((x) => ({ label: x ?? 'Functions', body: cards(x) }));
-  return [h('p', { cls: 'crumb' }, m.group), heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null, k === 'production' && T.work_order?.canCreate ? btn('plus', 'New work order', () => go('new-work_order'), 'main') : null, k === 'qc' && T.inspection_plan?.canCreate ? btn('plus', 'New inspection plan', () => go('new-inspection_plan'), 'main') : null, k === 'maintenance' && T.maintenance_order?.canCreate ? btn('plus', 'New maintenance order', () => go('new-maintenance_order'), 'main') : null), tabset(tabs, `d-${k}`)];
+  return [h('p', { cls: 'crumb' }, m.group), heading(m.name, m.purpose, k === 'qa' && T.page?.canCreate ? btn('plus', 'New page', () => go('new-page')) : null, k === 'qa' && T.document?.canCreate ? btn('plus', 'New document', () => go('new-document'), 'main') : null, k === 'rnd' && T.design_change?.canCreate ? btn('plus', 'New design change', () => go('new-design_change')) : null, k === 'rnd' && T.design_project?.canCreate ? btn('plus', 'New project', () => go('new-design_project'), 'main') : null, k === 'production' && T.work_order?.canCreate ? btn('plus', 'New work order', () => go('new-work_order'), 'main') : null, k === 'qc' && T.inspection_plan?.canCreate ? btn('plus', 'New inspection plan', () => go('new-inspection_plan'), 'main') : null, k === 'maintenance' && T.maintenance_order?.canCreate ? btn('plus', 'New maintenance order', () => go('new-maintenance_order'), 'main') : null, k === 'purchase' && T.purchase_order?.canCreate ? btn('plus', 'New purchase order', () => go('new-purchase_order'), 'main') : null, k === 'stores' && T.grn?.canCreate ? btn('plus', 'New goods receipt', () => go('new-grn'), 'main') : null), tabset(tabs, `d-${k}`)];
 }
 const view = {};
 async function listing(id) {
@@ -147,7 +149,7 @@ async function record(id) {
     const parts = [...pages.filter((f) => !nice(r.data[f.key]) || edit.includes(Object.keys(t.sections).find((s) => t.sections[s].includes(f)))).map((f) => ({ label: f.label, body: h('section', { cls: 'cardbox' }, nice(r.data[f.key]) ? h('div', { cls: 'empty' }, h('p', {}, 'There is no content yet.'), btn('plus', 'Write or add a table', () => editing())) : renderBlocks(r.data[f.key])) })),
       ...layoutOf(t, r.data).map(([s, fs]) => [s, fs.filter((f) => !pages.includes(f))]).filter(([, fs]) => fs.length).map(([s, fs]) => ({ label: pages.length ? `${s} details` : s, body: h('section', { cls: 'cardbox' }, h('h2', { cls: v.design || t.layout?.forms[r.data[t.layout.by]] ? '' : 'sect' }, v.design ? 'Project details' : pages.length ? `${s} details` : s), !fs.some((f) => edit.includes(f.section)) && fs.every((f) => nice(r.data[f.key])) ? h('p', { cls: 'soft' }, 'Nothing recorded here yet.') : h('dl', {}, fs.map((f) => h('div', { cls: isWide(f) && f.type !== 'multi' ? 'wide' : '' }, h('dt', {}, f.label), h('dd', {}, show(f, r.data[f.key], v.refs)))))) }))];
     // A project shows its own workspace; its fields are part of the overview.
-    wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : v.qms ? qmsTabs(v, parts) : v.prod ? prodTabs(v, parts) : v.qc ? qcTabs(v, parts) : v.mnt ? mntTabs(v, parts) : [...parts, ...panel(v)]), ...about()], `r${r.id}`); body.replaceChildren(shown);
+    wrong = null; shown = tabset([...(v.design ? projectTabs(v, parts.map((x) => x.body)) : v.qms ? qmsTabs(v, parts) : v.prod ? prodTabs(v, parts) : v.qc ? qcTabs(v, parts) : v.mnt ? mntTabs(v, parts) : v.pur ? purTabs(v, parts) : v.stores ? storesTabs(v, parts) : parts), ...about()], `r${r.id}`); body.replaceChildren(shown);
   };
   const editing = () => {
     const data = structuredClone(r.data), refs = { ...v.refs }, box = recordForm(t, edit, data, refs, needs, shown.querySelector('.panel:not([hidden]) .parts [aria-current]')?.textContent ?? shown.now()); wrong = box.wrong;
@@ -177,18 +179,6 @@ async function record(id) {
     body,
   ];
 }
-/** Live views on key records, as tabs: genealogy, supplier card. */
-function panel(v) {
-  const L = (id) => (v.refs[id] ? recLink(v.refs[id]) : null), many = (ids) => (ids.length ? ids.map((x, i) => [i ? h('br') : null, L(x)]) : h('span', { cls: 'st bad' }, 'Missing')), ok = (b) => h('span', { cls: `st ${b ? 'done' : 'open'}` }, b ? '✓ Passed' : 'Open');
-  if (v.trace) {
-    const node = (n) => h('li', {}, L(n.lot), ' ', badge('lot', v.refs[n.lot].status), h('div', { cls: 'small soft' }, n.qty ? `${fmt(n.qty)} used · ` : '', n.supplier ? ['Supplier: ', L(n.supplier), ' · '] : null, n.source ? ['From ', L(n.source)] : null), n.parts.length ? h('ul', {}, n.parts.map(node)) : null);
-    return [{ label: 'Traceability', body: [h('section', { cls: 'cardbox' }, h('h2', {}, 'Backward: what is in this lot'), h('div', { cls: 'tree' }, h('ul', {}, node(v.trace.back)))),
-      h('section', { cls: 'cardbox' }, h('h2', {}, 'Forward: where it went'), v.trace.used.map((u) => h('p', {}, `${fmt(u.qty)} used in `, L(u.work_order), u.lots.length ? [' → ', u.lots.map((x) => L(x))] : null)), v.trace.shipments.length ? h('div', { cls: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Customer', 'Lot', 'Qty', 'Record', 'Date'].map((x) => h('th', {}, x)))), h('tbody', {}, v.trace.shipments.map((s) => h('tr', {}, h('td', {}, L(s.customer)), h('td', {}, L(s.lot)), h('td', {}, fmt(s.qty)), h('td', {}, L(s.ref)), h('td', { cls: 'nw' }, day(s.date))))))) : h('p', { cls: 'soft' }, 'Not shipped to any customer.'))] },
-      { label: 'Stock movements', body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Stock movements'), h('div', { cls: 'scroll' }, h('table', {}, h('tbody', {}, v.moves.map((m) => h('tr', {}, h('td', {}, when(m.at)), h('td', {}, m.kind), h('td', { cls: 'num' }, `${m.qty > 0 ? '+' : ''}${fmt(m.qty)}`), h('td', {}, L(m.ref_id)))))))) }];
-  }
-  if (v.card) return [{ label: 'Live scorecard', body: h('section', { cls: 'cardbox' }, h('h2', { cls: 'sect' }, 'Live scorecard'), h('div', { cls: 'kpis' }, [['Orders', v.card.orders, ''], ['Receipts', v.card.receipts, ''], ['Lots accepted', v.card.quality, '%'], ['Delivered on time', v.card.delivery, '%']].map(([l, n, u]) => h('a', {}, h('span', {}, l), h('b', {}, n === null ? '–' : `${n}${u}`))))) }];
-  return [];
-}
 const CHAPTERS = { 4: 'Quality system', 5: 'Management', 6: 'Resources', 7: 'Product realization', 8: 'Measurement and improvement' };
 async function clauses() {
   const d = await api('/api/clauses');
@@ -209,7 +199,7 @@ async function toolbox() {
     { label: 'AQL sampling', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'AQL sampling'), h('p', { cls: 'soft small' }, 'Single sampling, general level II, after ISO 2859-1. Confirm against your copy of the standard.'), h('div', { cls: 'form' }, h('div', {}, h('label', { for: 'aql-lot' }, 'Lot size'), lot), h('div', {}, h('label', { for: 'aql-v' }, 'AQL %'), aql), h('div', {}, h('label', { for: 'aql-t' }, 'Inspection'), tight)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: calc }, 'Find plan')), out) },
     { label: 'Process capability', body: [h('section', { cls: 'cardbox' }, h('h2', {}, 'Process capability'), h('label', { for: 'cpk-v', cls: 'lab' }, 'Measurements in time order'), vals, h('div', { cls: 'form', style: 'margin-top:10px' }, h('div', {}, h('label', { for: 'cpk-l' }, 'Lower limit'), lo), h('div', {}, h('label', { for: 'cpk-u' }, 'Upper limit'), hi)), h('p', { style: 'margin-top:10px' }, h('button', { cls: 'main', onclick: cap }, 'Calculate')), out2), h('section', { cls: 'cardbox' }, h('h2', {}, 'Control chart'), out3)] },
     { label: 'Risk matrix', body: h('section', { cls: 'cardbox' }, h('h2', {}, 'Risk matrix, all projects'), riskMatrix(risks)) },
-    ...designTools(), ...qmsTools(), prodTools(), qcTools(), mntTools(), capaTools(),
+    ...designTools(), ...qmsTools(), prodTools(), qcTools(), mntTools(), purTools(), storesTools(), capaTools(),
     { label: 'Tools in records', body: h('div', { cls: 'funcs' }, [['capa', '5-Why and 6M', 'Root cause analysis inside every CAPA.'], ['fmea', 'FMEA', 'Failure modes with RPN before and after action.'], ['concept', 'Concept selection', 'Concepts scored against weighted criteria.'], ['supplier_eval', 'Supplier scorecard', 'Quality, delivery and service, weighted.'], ['production_plan', 'MRP', 'Demand exploded into shortages.'], ['supplier_bill', 'Three-way match', 'Order, receipt and bill compared.'], ['market_study', 'Kano', 'Classify what users need.'], ['cost_of_quality', 'Cost of quality', 'Prevention, appraisal and failure costs.']].filter(([k]) => T[k]).map(([k, a, b]) => h('a', { cls: 'func', href: `#t-${k}` }, h('strong', {}, a), h('p', {}, b)))) }], 'tools')];
 }
 async function auditPage() {

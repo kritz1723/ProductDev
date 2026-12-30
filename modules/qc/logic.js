@@ -18,7 +18,7 @@ export function sampleFor(plan, qty, tightened) {
 }
 
 /* ---------- switching between normal and tightened inspection ---------- */
-const supplierOf = (c, lot) => { const g = lot.data.source && c.get(lot.data.source); return g?.type === 'grn' ? c.get(g.data.po).data.supplier : null; };
+export const supplierOf = (c, lot) => { const g = lot.data.source && c.get(lot.data.source); return g?.type === 'grn' ? c.get(g.data.po).data.supplier : null; };
 /** Lots of the same item, stage and supplier, in order. Repeat inspections do not count. */
 const history = (c, lot, stage) => { const who = supplierOf(c, lot); return c.pointing(lot.data.item, 'lot', 'item').filter((l) => supplierOf(c, l) === who).flatMap((l) => c.pointing(l.id, 'inspection', 'lot')).filter((i) => i.data.stage === stage && decided(i)).sort((a, b) => a.id - b.id); };
 /** ISO 2859-1: tightened after 2 rejected lots in 5 or fewer, back after 5 accepted in a row, stop after 5 rejected while tightened. results: true for each accepted lot. */

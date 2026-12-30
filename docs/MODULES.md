@@ -163,10 +163,14 @@ Supplier control and purchasing in proportion to risk.
 
 | Function | Clauses | What it does | Steps |
 |---|---|---|---|
-| Supplier | 7.4.1, 4.1.5 | Evaluated and approved by QA. Orders are blocked for anyone else. | Under evaluation → Approved → Suspended |
-| Supplier re-evaluation | 7.4.1, 8.4 | Scorecard from receipts and inspection, setting the next evaluation date. | Draft → In review → Approved |
+| Supplier | 7.4.1, 4.1.5 | Evaluated and approved by QA, for named items. Orders are blocked for anyone else. | Under evaluation → Approved → Suspended |
+| Supplier assessment | 7.4.1, 4.1.5 | Questions with evidence before a supplier is approved, or approved for more items. The answers give the score. | Draft → In review → Approved |
 | Quality agreement | 4.1.5, 7.4.2 | Written agreements with suppliers and outsourced process owners. | Draft → In review → Approved |
+| Supplier re-evaluation | 7.4.1, 8.4 | Scorecard from receipts and inspection, setting the next evaluation date. | Draft → In review → Approved |
+| Supplier corrective action | 7.4.1, 7.4.3, 8.5.2 | Asks a supplier for the cause and the action, then checks that it worked. Opens by itself when a lot goes back. | To send → Waiting for the supplier → Check the result → Closed |
+| Supplier change notice | 7.4.2, 7.4.1, 4.1.5 | A supplier wants to change a material, process or site. Decide before changed goods arrive. | Draft → In review → Decided |
 | Purchase requisition | 7.4.2 | Demand raised by any department. | Draft → In review → Approved |
+| Quotation comparison | 7.4.1, 7.4.2 | Offers side by side: price, supplier quality and delivery time, weighted. Approval drafts the order. | Draft → In review → Approved |
 | Purchase order | 7.4.2, 7.4.1 | Specification, acceptance requirements and revision stated. Approved suppliers only. | Draft → Issued → Received |
 
 ## Stores
@@ -177,11 +181,15 @@ Identification, status, traceability and preservation of every lot.
 |---|---|---|---|
 | Item master | 7.5.8, 7.4.1 | Components, materials and finished devices. | Draft → Active |
 | Lot / stock | 7.5.8, 7.5.9, 7.5.11 | Every lot with its status, balance and full genealogy. Maintained by the system. | Quarantine → Released → On hold → Rejected |
-| Stock count & adjustment | 7.5.11, 7.5.8 | Cycle count with independent approval of differences. | Draft → In review → Adjusted |
-| Storage condition log | 7.5.11, 6.4.1 | Temperature and humidity of storage areas. | Draft → Completed |
+| Stock count | 7.5.11, 7.5.8 | Many lots on one sheet, counted without seeing the book quantity. Differences are booked after approval. | Draft → In review → Booked |
+| Stock adjustment | 7.5.11, 7.5.8 | Corrects one lot after a count, with independent approval. | Draft → In review → Adjusted |
 | Goods receipt | 7.4.3, 7.5.8 | Receipt against PO. Creates quarantined lots and incoming inspections. | Draft → Posted |
+| Stock transfer | 7.5.11, 7.5.8 | Puts lots away or moves them. Checks that the new area suits the item and the status. | Draft → Posted |
 | Material issue / return | 7.5.9, 7.5.1 | Released, unexpired lots only, booked to a work order. | Draft → Posted |
 | Dispatch | 7.5.9, 7.5.11, 8.2.6 | Batch-released devices only. Records consignee, lot and serials. | Draft → Posted |
+| Storage area | 7.5.11, 6.4.1, 7.5.8 | Where stock may lie, its limits, and how often they are checked. | Draft → Active |
+| Storage condition log | 7.5.11, 6.4.1 | Temperature and humidity against the limits of the area. A reading outside blocks the stock it touches. | Draft → Completed |
+| Storage excursion | 7.5.11, 8.3.1, 8.3.2 | Conditions were outside the limits: decide for every lot that lay there. The lots stay blocked until then. | Draft → In review → Decided |
 
 ## Production
 
@@ -281,7 +289,7 @@ Safe work, waste and environmental duties that protect people and product.
 | Clause | Topic | Functions |
 |---|---|---|
 | 4.1 | QMS general requirements, process approach, risk-based control | QMS process, QMS change plan, Change control, Process risk, Regulation & standard, Market authorisation |
-| 4.1.5 | Outsourced processes | QMS process, Distributor agreement, Supplier, Quality agreement |
+| 4.1.5 | Outsourced processes | QMS process, Distributor agreement, Supplier, Supplier assessment, Quality agreement, Supplier change notice |
 | 4.1.6 | Validation of QMS software | Software validation, IT system register |
 | 4.2.1 | Documentation – general | Controlled document |
 | 4.2.2 | Quality manual | Controlled document |
@@ -300,7 +308,7 @@ Safe work, waste and environmental duties that protect people and product.
 | 6.1 | Provision of resources | Resource request, Recruitment, Department budget |
 | 6.2 | Human resources – competence, training, awareness | Job description, Recruitment, Employee, Training course, Training record |
 | 6.3 | Infrastructure | Equipment & instrument, Equipment qualification, Facility & utility, Maintenance plan, Maintenance order, Check before use, IT system register, Backup restore test, Safety inspection & drill |
-| 6.4.1 | Work environment | Personnel health & hygiene, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
+| 6.4.1 | Work environment | Personnel health & hygiene, Storage area, Storage condition log, Environment monitoring, Facility & utility, Safety incident / near miss, Workplace risk assessment, Safety inspection & drill |
 | 6.4.2 | Contamination control | Personnel health & hygiene, Line clearance & cleanliness, Environment monitoring, Facility & utility, Returned product (RMA), Waste disposal |
 | 7.1 | Planning of product realization / risk management | Post-market surveillance, Product brief, Design project, Risk management plan, Risk (ISO 14971), FMEA worksheet, Risk management report, Clinical evaluation, Production plan & MRP, Inspection plan, Device cybersecurity file |
 | 7.2.1 | Determination of product requirements | Medical device file, Regulation & standard, Regulatory submission, Market & user research, Product brief, Customer, Price list, Enquiry & quotation, Sales order & contract review, Tender, User need, Product demonstration, User training |
@@ -316,9 +324,9 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.3.8 | Design transfer | Design transfer |
 | 7.3.9 | Control of design changes | Change control, Regulatory submission, Design change |
 | 7.3.10 | Design and development files | Design project |
-| 7.4.1 | Purchasing process | Audit, Supplier, Supplier re-evaluation, Purchase order, Item master |
-| 7.4.2 | Purchasing information | Quality agreement, Purchase requisition, Purchase order |
-| 7.4.3 | Verification of purchased product | Supplier bill (3-way match), Goods receipt, Inspection & test record, Inspection plan |
+| 7.4.1 | Purchasing process | Audit, Supplier, Supplier assessment, Supplier re-evaluation, Supplier corrective action, Supplier change notice, Quotation comparison, Purchase order, Item master |
+| 7.4.2 | Purchasing information | Quality agreement, Supplier change notice, Purchase requisition, Quotation comparison, Purchase order |
+| 7.4.3 | Verification of purchased product | Supplier bill (3-way match), Supplier corrective action, Goods receipt, Inspection & test record, Inspection plan |
 | 7.5.1 | Control of production and service provision | Device master record (BOM & route), Material issue / return, Production plan & MRP, Work order / batch record, Label reconciliation, Shift log, In-process check, Equipment & instrument |
 | 7.5.2 | Cleanliness of product | Line clearance & cleanliness, Returned product (RMA), Demo & loan unit |
 | 7.5.3 | Installation activities | Installation report, Go-live & application visit, User training |
@@ -326,10 +334,10 @@ Safe work, waste and environmental duties that protect people and product.
 | 7.5.5 | Particular requirements – sterile devices | Sterilization batch |
 | 7.5.6 | Validation of processes | Software validation, Process validation, Equipment qualification |
 | 7.5.7 | Validation – sterilization and sterile barrier systems | Process validation, Sterilization batch |
-| 7.5.8 | Identification | Item master, Lot / stock, Stock count & adjustment, Goods receipt, Work order / batch record, Line clearance & cleanliness, Label reconciliation, Demo & loan unit |
+| 7.5.8 | Identification | Item master, Lot / stock, Stock count, Stock adjustment, Goods receipt, Stock transfer, Storage area, Work order / batch record, Line clearance & cleanliness, Label reconciliation, Demo & loan unit |
 | 7.5.9 | Traceability | Customer, Distributor agreement, Lot / stock, Material issue / return, Dispatch, Work order / batch record, Label reconciliation, Certificate of conformity, Installed base, Demo & loan unit |
 | 7.5.10 | Customer property | Customer property |
-| 7.5.11 | Preservation of product | Lot / stock, Stock count & adjustment, Storage condition log, Dispatch, Retained sample |
+| 7.5.11 | Preservation of product | Lot / stock, Stock count, Stock adjustment, Stock transfer, Dispatch, Storage area, Storage condition log, Storage excursion, Retained sample |
 | 7.6 | Control of monitoring and measuring equipment | Software validation, Inspection & test record, Failed result investigation, Test method validation, Equipment & instrument, Check before use, Calibration procedure, Calibration, Out-of-tolerance assessment |
 | 8.1 | Measurement, analysis and improvement – general | Process monitoring, Data analysis, Test method validation |
 | 8.2.1 | Feedback | Post-market surveillance, Customer feedback, Literature search, Post-market clinical follow-up, Application query, Security incident |
@@ -338,11 +346,11 @@ Safe work, waste and environmental duties that protect people and product.
 | 8.2.4 | Internal audit | Audit programme, Audit |
 | 8.2.5 | Monitoring and measurement of processes | QMS process, Process monitoring, Shift log, In-process check |
 | 8.2.6 | Monitoring and measurement of product | Dispatch, Work order / batch record, Inspection & test record, In-process check, Failed result investigation, Certificate of conformity, Retained sample, Inspection plan, Test method validation |
-| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension, Failed result investigation, Out-of-tolerance assessment |
-| 8.3.2 | Nonconformity detected before delivery | Nonconformity |
+| 8.3.1 | Control of nonconforming product – general | Nonconformity, Due-date extension, Storage excursion, Failed result investigation, Out-of-tolerance assessment |
+| 8.3.2 | Nonconformity detected before delivery | Nonconformity, Storage excursion |
 | 8.3.3 | Nonconformity detected after delivery | Nonconformity, Advisory notice / recall, Returned product (RMA) |
 | 8.3.4 | Rework | Rework order |
 | 8.4 | Analysis of data | Quality objective, Management review, Process monitoring, Data analysis, Post-market surveillance, Cost of quality, Post-market clinical follow-up, Supplier re-evaluation, Shift log |
 | 8.5.1 | Improvement – general | Action item, CAPA, Improvement idea, Cost of quality |
-| 8.5.2 | Corrective action | CAPA, Due-date extension |
+| 8.5.2 | Corrective action | CAPA, Due-date extension, Supplier corrective action |
 | 8.5.3 | Preventive action | CAPA, Process risk |

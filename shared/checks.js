@@ -17,6 +17,11 @@ export const instrumentProblem = (c, id, on) => {
   if (yes(e.data.pm_stop) && past(e.data.pm_due, on)) return `${e.number} ${e.title} is overdue for maintenance (due ${e.data.pm_due})`;
 };
 export const lineSum = (c, type, refId, field, status, item, key = 'qty') => sum(c.pointing(refId, type, field).filter((r) => [].concat(status).includes(r.status)).flatMap((r) => r.data.lines).filter((l) => l.item === item), (l) => l[key]);
+/** Ordered from suppliers and not received yet. */
+export const onOrder = (c, item) => sum(c.all('purchase_order', 'issued').filter((p) => p.data.lines.some((l) => l.item === item)), (p) => Math.max(0, sum(p.data.lines.filter((l) => l.item === item), (l) => l.qty) - lineSum(c, 'grn', p.id, 'po', 'posted', item)));
+/** What a sales order has already received of an item. */
+export const shipped = (c, so, item) => sum(c.pointing(so, 'dispatch', 'order').filter((d) => d.status === 'posted').flatMap((d) => d.data.lines).filter((l) => c.get(l.lot).data.item === item), (l) => l.qty);
+export const authorised = (c, device, market, on) => c.all('registration', 'active').some((r) => same(c, r.data.device, device) && r.data.market === market && !past(r.data.expires, on));
 export const raiseNc = (c, d) => c.create('nc', { severity: 'Major', category: 'Other', containment: 'Lot identified and blocked by the system.', due: addDays(c.today, c.settings.ncDays), ...d }, { status: 'evaluation', note: 'Raised by the system' });
 
 /* ---------- small guards ---------- */

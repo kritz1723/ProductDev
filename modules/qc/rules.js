@@ -11,7 +11,7 @@ export function settleLot(c, id, note) {
   const lot = c.get(id);
   const recalled = c.pointing(id, 'recall', 'lots').some((r) => r.status === 'active');
   const status = (() => {
-    if (recalled || openNc(c, id).some((n) => n.data.lot === id)) return 'hold';
+    if (recalled || openNc(c, id).some((n) => n.data.lot === id) || c.pointing(id, 'excursion').some((x) => ['draft', 'review'].includes(x.status))) return 'hold';
     const ins = c.pointing(id, 'inspection', 'lot').filter((i) => i.status !== 'void');
     if (!ins.length || ins.some((i) => i.status === 'draft')) return 'quarantine';
     const last = ins.at(-1); if (last.status === 'rejected' && !conceded(c, last.id)) return 'rejected';
