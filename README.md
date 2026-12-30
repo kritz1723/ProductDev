@@ -2,7 +2,7 @@
 
 An end-to-end quality and operations system for medical device companies, built around ISO 13485:2016. It has 19 departments and 124 functions, and what one department signs controls what the next can do.
 
-It needs Node.js 22.13 or later and has no other dependencies.
+It needs Node.js 22.13 or later and has no other dependencies. Every function's list has a **Workflow** view with its steps, who does them and what is signed.
 
 ## Try it with a sample company
 
@@ -26,7 +26,7 @@ Open http://127.0.0.1:3000 and sign in as `author`, `approver`, `operator`, `ins
 
 ## Put it online
 
-**The demo** shows the sample company and saves nothing. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same. On each push to `main`, `.github/workflows/pages.yml` runs the tests, builds the demo and deploys it to GitHub Pages.
+**The demo** runs the same engine in the browser, on a sample company. Visitors can add, sign and approve records in every department, work as different people, and follow seven guided workflows. Their changes stay in their own browser, never on a server, and "Start over" removes them. It is for trying out only: do not enter real records. `npm run build:demo` writes it to `demo/dist` as plain files, and `vercel.json` makes Vercel do the same. On each push to `main`, `.github/workflows/pages.yml` runs the tests, builds the demo and deploys it to GitHub Pages.
 
 **The working system** needs one server with a permanent disk, because all records are in one database file. Serverless hosts lose that file. `render.yaml` describes such a server for Render: create a Blueprint from this repository, then read the setup code in the service log and create the administrator at once. Copy the backups to another place regularly, since a backup on the same disk is lost with it.
 
@@ -73,7 +73,7 @@ Examples of what the system refuses:
 | `server/print.js` | Files that leave the system, with their audit entries |
 | `shared/` | Formulas, PDF, Excel and design defaults, used by server and browser |
 | `public/` | Screens, drawn from the module definitions |
-| `demo/` | The demo for a plain web host |
+| `demo/` | The demo for a plain web host: `node.js` stands in for Node.js, `flows.js` holds the guided workflows, `vendor/` is SQLite for the browser (sql.js 1.17.0, MIT) |
 | `docs/MODULES.md` | Every function and the full clause table |
 | `docs/VALIDATION.md` | What you must do before using it for regulated records |
 

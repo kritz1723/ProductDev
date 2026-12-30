@@ -1,30 +1,31 @@
-// Builds the demo: the real screens with a snapshot of the sample company, as plain files for any web host.
-// It has no server and no database. What a visitor changes stays in their own browser tab.
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// Builds the demo: the real screens, engine and rules with a sample company, as plain files for any web host.
+// It has no server. What a visitor changes stays in their own browser.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { routes } from '../server/api.js';
-import { seed } from '../server/demo.js';
-import { createEngine } from '../server/engine.js';
+import { gzipSync } from 'node:zlib';
+import { randomBytes, scryptSync } from './node.js';
+import { PASSWORD, seed } from '../server/demo.js';
+import { meta } from '../server/modules/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'demo', 'dist'), tmp = mkdtempSync(join(tmpdir(), 'demo-')), db = join(tmp, 'demo.db');
-seed(db);
-const e = createEngine(db), user = e.auth.list().find((x) => x.username === 'approver'), admin = { ...user, admin: true }, data = [];
-const call = (path, query = {}, as = user) => { for (const r of routes) { const m = r.method === 'GET' && r.re.exec(path); if (m) return r.fn({ e, user: as, params: m.groups ?? {}, query }); } throw new Error(`No route ${path}`); };
-const keep = (k, v) => data.push(JSON.stringify({ k, v }));
-for (const p of ['/api/meta', '/api/home', '/api/clauses', '/api/skills', '/api/risks', '/api/audit/verify']) keep(p, call(p));
-for (const p of ['/api/roles', '/api/users']) keep(p, call(p, {}, admin));
-keep('/api/audit', call('/api/audit').slice(0, 120));
-for (const t of call('/api/meta').modules.flatMap((m) => m.types)) keep(`list:${t.id}`, call('/api/records', { type: t.id, limit: 500 }));
-for (const { id } of e.db.all('SELECT id FROM records')) { const v = call(`/api/record/${id}`); keep(`/api/record/${id}`, { ...v, qms: undefined, prod: undefined, qc: undefined, mnt: undefined, pur: undefined, stores: undefined, audit: v.audit.slice(0, 8).map((a) => ({ ...a, detail: a.detail.data ? {} : a.detail })) }); }
+const e = seed(db), schema = e.db.all('SELECT sql FROM sqlite_master ORDER BY name');
+// The browser has no scrypt, so the sample passwords are stored the way demo/node.js checks them.
+for (const { id } of e.auth.list()) { const s = randomBytes(16); e.db.run('UPDATE users SET pass=? WHERE id=?', `${s.toString('hex')}:${scryptSync(PASSWORD, s, 64).toString('hex')}`, id); }
+e.db.raw.exec('PRAGMA journal_mode=DELETE; VACUUM'); e.db.raw.close();
+const company = { built: new Date().toISOString(), stamp: createHash('sha256').update(JSON.stringify([meta(), schema])).digest('hex').slice(0, 16), db: gzipSync(readFileSync(db), { level: 9 }).toString('base64') };
 rmSync(tmp, { recursive: true, force: true });
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const copy = (from, to) => cpSync(join(root, from), join(out, to), { recursive: true });
 for (const f of ['app.js', 'ui.js', 'editor.js', 'admin.js', 'style.css', 'fonts']) copy(`public/${f}`, f);
-copy('shared', 'shared'); copy('server/fonts', 'fonts');
-for (const f of ['design/logic.js', 'design/screen.js', 'qms/logic.js', 'qms/capa.js', 'qms/screen.js', 'qms/rules.js', 'qms/questions.js', ...['production', 'qc', 'maintenance', 'purchase', 'stores'].flatMap((d) => ['logic.js', 'rules.js', 'screen.js'].map((f) => `${d}/${f}`))]) copy(`modules/${f}`, `modules/${f}`);
-for (const f of ['index.html', 'preview.js']) copy(`demo/${f}`, f);
-writeFileSync(join(out, 'data.json'), `[\n${data.join(',\n')}\n]`);
+for (const f of ['shared', 'modules', 'server/modules']) copy(f, f);
+for (const f of ['api', 'auth', 'clauses', 'db', 'demo', 'dsl', 'engine', 'rbac', 'reports', 'rules', 'settings', 'print', 'util']) copy(`server/${f}.js`, `server/${f}.js`);
+for (const f of ['preview.js', 'guide.js', 'flows.js', 'node.js', 'vendor']) copy(`demo/${f}`, `demo/${f}`);
+copy('server/fonts', 'fonts'); copy('demo/index.html', 'index.html');
+// Browsers have no "node:" modules: point those imports at the stand-ins.
+for (const f of readdirSync(out, { recursive: true }).filter((x) => /^(server|modules)\b.*\.js$/.test(x))) { const p = join(out, f), s = readFileSync(p, 'utf8'), t = s.replace(/from 'node:[\w/]+'/g, `from '${relative(dirname(p), join(out, 'demo/node.js')).replaceAll('\\', '/')}'`); if (t !== s) writeFileSync(p, t); }
+writeFileSync(join(out, 'company.json'), JSON.stringify(company, null, 1));
 console.log(`Demo built in ${out}`);
